@@ -4,9 +4,7 @@ const passport = require('../lib/passport');
 const bcrypt = require('bcrypt');
 const prisma = require('../lib/prisma');
 const { signToken } = require('../lib/jwt');
-
-const CLIENT_URL =
-  process.env.CLIENT_URL || 'https://movie-bucketlist.vercel.app';
+const CLIENT_URL = require('../lib/clientUrl');
 
 // Google OAuth
 router.get(

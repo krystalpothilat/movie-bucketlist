@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const passport = require('./lib/passport');
 const attachUser = require('./lib/authMiddleware');
+const CLIENT_URL = require('./lib/clientUrl');
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -20,7 +21,7 @@ app.set('trust proxy', 1);
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'https://movie-bucketlist.vercel.app',
+    origin: CLIENT_URL,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     optionsSuccessStatus: 204,
