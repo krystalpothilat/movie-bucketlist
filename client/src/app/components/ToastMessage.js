@@ -6,7 +6,9 @@ export const TOAST_MESSAGES = {
   updated: 'Wheel updated successfully',
   deleted: 'Wheel deleted successfully',
   draft_deleted: 'Draft deleted',
-  login_required: 'Admin access is required for this actions',
+  no_movies: 'Add at least one movie first',
+  save_failed: 'Could not save wheel. Try again.',
+  delete_failed: 'Could not delete wheel. Try again.',
 };
 
 const ToastMessage = ({ action = {} }) => {
@@ -27,32 +29,13 @@ const ToastMessage = ({ action = {} }) => {
     }, 3000);
 
     return () => clearTimeout(timer);
-  }, [action]); // IMPORTANT: id triggers re-show
+  }, [action]); // a new action object shows the toast again
 
   if (!visible) return null;
 
   return (
-    <div className="toast-message">
-      {action.type === 'login_required' ? (
-        <>
-          Please{' '}
-          <span
-            className="toast-login-link"
-            onClick={(e) => {
-              e.stopPropagation();
-
-              if (action.onClick) {
-                action.onClick();
-              }
-            }}
-          >
-            log in
-          </span>{' '}
-          to save your wheel
-        </>
-      ) : (
-        message
-      )}
+    <div className="toast-message" role="status">
+      {message}
     </div>
   );
 };

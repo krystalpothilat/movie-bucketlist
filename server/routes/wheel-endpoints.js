@@ -77,7 +77,7 @@ router.delete('/delete-wheel/:id', async (req, res) => {
       return res.status(404).send('Wheel not found');
     }
 
-    if (wheel.list.ownerId !== req.user.id) {
+    if (wheel.list?.ownerId !== req.user.id) {
       return res.status(403).send('Only the owner can delete wheels');
     }
 
@@ -114,15 +114,9 @@ router.post('/update-wheel/:id', async (req, res) => {
       return res.status(404).send('Wheel not found');
     }
 
-    if (wheel.list.ownerId !== req.user.id) {
+    if (wheel.list?.ownerId !== req.user.id) {
       return res.status(403).send('Only the owner can edit wheels');
     }
-
-    await prisma.wheelMovie.deleteMany({
-      where: {
-        wheelId: req.params.id,
-      },
-    });
 
     const wheelMovies = (movies || [])
       .filter((m) => m.movieId)
@@ -134,7 +128,9 @@ router.post('/update-wheel/:id', async (req, res) => {
       },
       data: {
         name: name?.trim() || 'Untitled Wheel',
+        // Replaces the old movies in one transaction
         movies: {
+          deleteMany: {},
           create: wheelMovies,
         },
       },
@@ -172,6 +168,7 @@ router.get('/get-saved-wheels', async (req, res) => {
           },
         },
       },
+      orderBy: { createdAt: 'asc' },
     });
 
     res.status(200).json(wheels);

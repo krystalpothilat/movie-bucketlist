@@ -264,7 +264,11 @@ const HomePage = () => {
 
         <div className="page-content">
           {isWheelDisplayView ? (
-            <WheelDisplay allWheels={allWheels} setAllWheels={setAllWheels} />
+            <WheelDisplay
+              allMovies={moviesByList[selectedListId]}
+              allWheels={allWheels}
+              setAllWheels={setAllWheels}
+            />
           ) : (
             <MovieDisplay
               viewType={viewType}

@@ -1,8 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import '../../styles/WheelDisplay.css';
 import WheelSlice from './WheelSlice';
 import ToastMessage from '../../app/components/ToastMessage';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { ApiFetch } from '../../app/utils/ApiFetch';
 
 const COLORS = [
@@ -16,8 +15,19 @@ const COLORS = [
   { bg: '#5DCAA5', text: '#04342C' },
 ];
 
+const SPIN_DURATION_MS = 4000;
+
+// The API nests each movie's details; the wheel only needs its id and title
+const toWheel = ({ id, name, movies }) => ({
+  id,
+  name,
+  movies: (movies || []).map(({ movieId, movie }) => ({
+    movieId,
+    title: movie?.title || '',
+  })),
+});
+
 const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
-  const [savedWheelDisplays, setSavedWheelDisplays] = useState(allWheels);
   const [draftWheels, setDraftWheels] = useState([]);
   const [activeWheelDisplayId, setActiveWheelDisplayId] = useState(null);
   const [activeDraftId, setActiveDraftId] = useState(null);
@@ -30,45 +40,59 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
   const [newWheelDisplayMode, setNewWheelDisplayMode] = useState(false);
   const [newWheelDisplayName, setNewWheelDisplayName] = useState('');
   const [toastAction, setToastAction] = useState(null);
-
-  const navigate = useNavigate();
-  const location = useLocation();
+  const [saving, setSaving] = useState(false);
+  const spinTimerRef = useRef(null);
 
   const RADIUS = 200;
   const PADDING = 20;
   const SIZE = (RADIUS + PADDING) * 2;
   const CENTER = SIZE / 2;
 
-  // Sync saved wheels with prop
-  useEffect(() => {
-    setSavedWheelDisplays(allWheels);
-  }, [allWheels]);
+  const savedWheelDisplays = useMemo(() => allWheels.map(toWheel), [allWheels]);
 
   // Filter movies based on search
   const filteredMovies = useMemo(() => {
-    if (!movieSearch.trim()) return allMovies;
     const q = movieSearch.trim().toLowerCase();
-    return allMovies.filter(
-      (m) => m.title && m.title.toLowerCase().includes(q)
-    );
+    return allMovies
+      .filter((m) => (m.title || '').toLowerCase().includes(q))
+      .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
   }, [allMovies, movieSearch]);
 
-  const toggleMovie = (movie) => {
-    setWheelDisplayMovies((prev) => {
-      const updated = prev.some((m) => m.title === movie.title)
-        ? prev.filter((m) => m.title !== movie.title)
-        : [...prev, movie];
+  useEffect(() => () => clearTimeout(spinTimerRef.current), []);
 
-      syncActiveDraft(updated);
+  // Keep the open draft in step with the editor
+  useEffect(() => {
+    if (!activeDraftId) return;
 
-      return updated;
-    });
+    setDraftWheels((prev) =>
+      prev.map((d) =>
+        d.draftId === activeDraftId
+          ? { ...d, name: wheelName, movies: wheelMovies }
+          : d
+      )
+    );
+  }, [wheelName, wheelMovies, activeDraftId]);
 
+  const showToast = (type) => setToastAction({ type });
+
+  // Any change to the wheel cancels a spin, so it can't land on an old slice
+  const resetSpin = () => {
+    clearTimeout(spinTimerRef.current);
+    setSpinning(false);
     setResult(null);
   };
 
   const isInWheelDisplay = (movie) =>
-    wheelMovies.some((m) => m.title === movie.title);
+    wheelMovies.some((m) => m.movieId === movie.movieId);
+
+  const toggleMovie = ({ movieId, title }) => {
+    setWheelDisplayMovies((prev) =>
+      prev.some((m) => m.movieId === movieId)
+        ? prev.filter((m) => m.movieId !== movieId)
+        : [...prev, { movieId, title }]
+    );
+    resetSpin();
+  };
 
   // Spin logic
   const spin = () => {
@@ -82,72 +106,46 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
 
     setRotation(newRotation);
 
-    setTimeout(() => {
+    spinTimerRef.current = setTimeout(() => {
       setSpinning(false);
 
       // Which slice owns that angle?
       const winnerIndex = getWinnerIndex(newRotation, wheelMovies.length);
       setResult(wheelMovies[winnerIndex]);
-    }, 4000);
+    }, SPIN_DURATION_MS);
   };
 
   const clearAll = () => {
     setWheelDisplayMovies([]);
-    setResult(null);
     setRotation(0);
-
-    syncActiveDraft([]);
+    resetSpin();
   };
 
   const loadWheelDisplay = (wheel) => {
-    const isDraft = !!wheel.draftId;
-
-    setActiveWheelDisplayId(isDraft ? null : wheel._id);
-    setActiveDraftId(isDraft ? wheel.draftId : null);
-
+    setActiveWheelDisplayId(wheel.id || null);
+    setActiveDraftId(wheel.draftId || null);
     setWheelDisplayName(wheel.name);
-    setWheelDisplayMovies(wheel.movies || []);
-
-    setResult(null);
+    setWheelDisplayMovies(wheel.movies);
     setRotation(0);
+    resetSpin();
   };
+
+  const closeWheel = () => loadWheelDisplay({ id: null, name: '', movies: [] });
 
   const createNewWheelDisplay = () => {
     if (!newWheelDisplayName.trim()) return;
 
-    const draftId = Date.now().toString();
-
     const newDraft = {
-      draftId,
-      name: newWheelDisplayName,
+      draftId: Date.now().toString(),
+      name: newWheelDisplayName.trim(),
       movies: [],
     };
 
     setDraftWheels((prev) => [...prev, newDraft]);
-
-    setActiveDraftId(draftId);
-    setActiveWheelDisplayId(null);
-
-    setWheelDisplayName(newWheelDisplayName);
-    setWheelDisplayMovies([]);
-
-    setResult(null);
-    setRotation(0);
+    loadWheelDisplay(newDraft);
 
     setNewWheelDisplayMode(false);
     setNewWheelDisplayName('');
-  };
-
-  const syncActiveDraft = (updatedMovies) => {
-    if (!activeDraftId) return;
-
-    setDraftWheels((prev) =>
-      prev.map((d) =>
-        d.draftId === activeDraftId
-          ? { ...d, movies: updatedMovies, name: wheelName }
-          : d
-      )
-    );
   };
 
   const getWheelDisplayFontSize = (movies) => {
@@ -161,21 +159,6 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
       if (longestTitle.length * (size * 0.52) <= boxW) return size;
     }
     return 9;
-  };
-
-  const getActiveSource = () => {
-    if (activeDraftId) {
-      return draftWheels.find((d) => d.draftId === activeDraftId);
-    }
-
-    if (activeWheelDisplayId) {
-      return savedWheelDisplays.find((w) => w._id === activeWheelDisplayId);
-    }
-
-    return {
-      name: wheelName,
-      movies: wheelMovies,
-    };
   };
 
   const getWinnerIndex = (rotation, total) => {
@@ -208,217 +191,93 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
   /// API FUNCTIONS
 
   const handleSaveWheel = async () => {
-    const hasMovies = wheelMovies.length > 0;
-
-    if (activeWheelDisplayId) {
-      if (!hasMovies) {
-        await deleteWheel({ _id: activeWheelDisplayId });
-        return;
-      }
-      await updateWheel(activeWheelDisplayId);
+    if (wheelMovies.length === 0) {
+      // Saving an emptied wheel deletes it
+      if (activeWheelDisplayId) await deleteWheel({ id: activeWheelDisplayId });
+      else showToast('no_movies');
       return;
     }
 
-    if (hasMovies) {
-      await saveWheel();
-    }
+    await saveWheel();
   };
 
-  // SAVE WHEEL TO DB
+  // Creates the wheel, or updates it if it was saved before
   const saveWheel = async () => {
-    const active = getActiveSource();
+    const path = activeWheelDisplayId
+      ? `/api/wheels/update-wheel/${activeWheelDisplayId}`
+      : '/api/wheels/save-wheel';
 
-    if (!active.name?.trim() || !active.movies?.length) return;
-
-    const wheelData = {
-      name: active.name,
-      movies: active.movies.map((movie, i) => ({
-        title: movie.title,
-        color: i % COLORS.length,
-      })),
-    };
-
+    setSaving(true);
     try {
-      const response = await ApiFetch('/api/wheels/save-wheel', {
+      const response = await ApiFetch(path, {
         method: 'POST',
-        body: JSON.stringify(wheelData),
+        body: JSON.stringify({
+          name: wheelName,
+          movies: wheelMovies.map((movie, i) => ({
+            movieId: movie.movieId,
+            color: i % COLORS.length,
+          })),
+        }),
       });
 
-      if (response.ok) {
-        const savedWheel = await response.json();
+      if (!response.ok) {
+        console.error('Error saving wheel:', await response.text());
+        showToast('save_failed');
+        return;
+      }
 
-        // update parent cache
+      const savedWheel = await response.json();
+
+      if (activeWheelDisplayId) {
+        setAllWheels((prev) =>
+          prev.map((w) => (w.id === savedWheel.id ? savedWheel : w))
+        );
+        setWheelDisplayName(savedWheel.name);
+        showToast('updated');
+      } else {
         setAllWheels((prev) => [...prev, savedWheel]);
-
-        // remove from drafts
         setDraftWheels((prev) =>
           prev.filter((d) => d.draftId !== activeDraftId)
         );
-
-        // set active saved wheel
-        setActiveWheelDisplayId(savedWheel._id);
-        setActiveDraftId(null);
-
-        // sync editor
-        setWheelDisplayName(savedWheel.name);
-        setWheelDisplayMovies(
-          (savedWheel.movies || []).map((m) => ({
-            title: m.title,
-          }))
-        );
-
-        setResult(null);
-        setRotation(0);
-
-        setToastAction({
-          type: 'saved',
-          id: crypto.randomUUID(),
-        });
-
-        console.log('Wheel saved successfully');
-      } else {
-        const errorText = await response.text();
-        console.error('Error saving wheel:', errorText);
+        loadWheelDisplay(toWheel(savedWheel));
+        showToast('saved');
       }
     } catch (error) {
       console.error('Error saving wheel:', error);
-    }
-  };
-
-  const updateWheel = async (wheelId) => {
-    const wheelData = {
-      name: wheelName,
-      movies: wheelMovies.map((movie, i) => ({
-        title: movie.title,
-        color: i % COLORS.length,
-      })),
-    };
-
-    try {
-      const response = await ApiFetch(`/api/wheels/update-wheel/${wheelId}`, {
-        method: 'POST',
-        body: JSON.stringify(wheelData),
-      });
-
-      if (response.ok) {
-        // update parent cache
-        setAllWheels((prev) =>
-          prev.map((w) => (w._id === wheelId ? { ...w, ...wheelData } : w))
-        );
-
-        setToastAction({
-          type: 'updated',
-          id: crypto.randomUUID(),
-        });
-        console.log('Wheel updated successfully');
-      } else {
-        const errorText = await response.text();
-        console.error('Error updating wheel:', errorText);
-      }
-    } catch (error) {
-      console.error('Error updating wheel:', error);
+      showToast('save_failed');
+    } finally {
+      setSaving(false);
     }
   };
 
   const deleteWheel = async (wheel) => {
-    if (!wheel) return;
-    const isDraft = !!wheel.draftId;
-
-    // -------------------
-    // DRAFT DELETE (LOCAL ONLY)
-    // -------------------
-    if (isDraft) {
+    // Drafts only exist in the browser
+    if (wheel.draftId) {
       setDraftWheels((prev) => prev.filter((d) => d.draftId !== wheel.draftId));
-
-      if (activeDraftId === wheel.draftId) {
-        setActiveDraftId(null);
-        setWheelDisplayName('');
-        setWheelDisplayMovies([]);
-      }
-
-      setToastAction({
-        type: 'draft_deleted',
-        id: crypto.randomUUID(),
-      });
-
+      if (activeDraftId === wheel.draftId) closeWheel();
+      showToast('draft_deleted');
       return;
     }
 
-    // -------------------
-    // SAVED DELETE (API)
-    // -------------------
-
-    setToastAction({
-      type: 'login_required',
-      id: crypto.randomUUID(),
-
-      onClick: () => {
-        navigate('/admin', {
-          state: {
-            from: location.pathname,
-            restoreWheel: {
-              wheelName,
-              wheelMovies,
-              activeDraftId,
-              activeWheelDisplayId,
-            },
-          },
-        });
-      },
-    });
-
     try {
-      const response = await ApiFetch(`/api/wheels/delete-wheel/${wheel._id}`, {
+      const response = await ApiFetch(`/api/wheels/delete-wheel/${wheel.id}`, {
         method: 'DELETE',
       });
 
-      if (response.ok) {
-        console.log('Wheel deleted successfully');
-
-        // update parent cache
-        setAllWheels((prev) => prev.filter((w) => w._id !== wheel._id));
-
-        if (activeWheelDisplayId === wheel._id) {
-          setActiveWheelDisplayId(null);
-          setWheelDisplayName('');
-          setWheelDisplayMovies([]);
-        }
-
-        setToastAction({
-          type: 'deleted',
-          id: crypto.randomUUID(),
-        });
-      } else {
-        const errorText = await response.text();
-        console.error('Error deleting wheel:', errorText);
+      if (!response.ok) {
+        console.error('Error deleting wheel:', await response.text());
+        showToast('delete_failed');
+        return;
       }
+
+      setAllWheels((prev) => prev.filter((w) => w.id !== wheel.id));
+      if (activeWheelDisplayId === wheel.id) closeWheel();
+      showToast('deleted');
     } catch (error) {
       console.error('Error deleting wheel:', error);
+      showToast('delete_failed');
     }
   };
-
-  useEffect(() => {
-    if (!activeDraftId) return;
-
-    setDraftWheels((prev) =>
-      prev.map((d) =>
-        d.draftId === activeDraftId ? { ...d, name: wheelName } : d
-      )
-    );
-  }, [wheelName, activeDraftId]);
-
-  useEffect(() => {
-    const restore = location.state?.restoreWheel;
-    if (!restore) return;
-
-    setWheelDisplayName(restore.wheelName || '');
-    setWheelDisplayMovies(restore.wheelMovies || []);
-    setActiveDraftId(restore.activeDraftId || null);
-    setActiveWheelDisplayId(restore.activeWheelDisplayId || null);
-
-    // clear so it doesn't re-run on refresh
-    window.history.replaceState({}, document.title);
-  }, [location, navigate]);
 
   return (
     <div className="wheel-display-container">
@@ -430,14 +289,14 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
         <div className="wd-panel-body">
           {savedWheelDisplays.map((wheel) => (
             <div
-              key={wheel._id}
-              className={`wd-saved-item ${wheel._id === activeWheelDisplayId ? 'active' : ''}`}
+              key={wheel.id}
+              className={`wd-saved-item ${wheel.id === activeWheelDisplayId ? 'active' : ''}`}
               onClick={() => loadWheelDisplay(wheel)}
             >
               <div className="wd-saved-data">
                 <div className="wd-saved-name">{wheel.name}</div>
                 <div className="wd-saved-count">
-                  {(wheel.movies || []).length} movies
+                  {wheel.movies.length} movies
                 </div>
               </div>
               <button
@@ -461,7 +320,7 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
               <div className="wd-saved-data">
                 <div className="wd-saved-name">{wheel.name} (draft)</div>
                 <div className="wd-saved-count">
-                  {(wheel.movies || []).length} movies
+                  {wheel.movies.length} movies
                 </div>
               </div>
               <button
@@ -522,7 +381,7 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
             placeholder="Create a picker wheel"
           />
         </div>
-        <div className="wd-wrap" style={{ width: SIZE, height: SIZE }}>
+        <div className="wd-wrap" style={{ maxWidth: SIZE }}>
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="wd-wheel-svg">
             <g
               className="wheel"
@@ -559,7 +418,7 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
                   {/* SLICES */}
                   {wheelMovies.map((movie, i) => (
                     <WheelSlice
-                      key={movie.title}
+                      key={movie.movieId}
                       index={i}
                       total={wheelMovies.length}
                       radius={RADIUS}
@@ -606,8 +465,12 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
           </div>
 
           <div className="wd-action-row">
-            <button className="wd-btn-secondary" onClick={handleSaveWheel}>
-              Save wheel
+            <button
+              className="wd-btn-secondary"
+              onClick={handleSaveWheel}
+              disabled={saving}
+            >
+              {saving ? 'Saving…' : 'Save wheel'}
             </button>
             <button className="wd-btn-secondary" onClick={clearAll}>
               Clear all
@@ -637,7 +500,7 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
               <div className="wd-pinned-movies">
                 {wheelMovies.map((movie) => (
                   <div
-                    key={movie.imdbid || movie.title}
+                    key={movie.movieId}
                     className={`wd-movie-item`}
                     onClick={() => toggleMovie(movie)}
                   >
@@ -655,11 +518,11 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
           {filteredMovies.length === 0 ? (
             <p className="wd-no-results">No movies found</p>
           ) : null}
-          {filteredMovies.map((movie, i) => {
+          {filteredMovies.map((movie) => {
             const added = isInWheelDisplay(movie);
             return (
               <div
-                key={movie.imdbid || movie.title}
+                key={movie.movieId}
                 className={`wd-movie-item ${added ? 'added' : ''}`}
                 onClick={() => toggleMovie(movie)}
               >
