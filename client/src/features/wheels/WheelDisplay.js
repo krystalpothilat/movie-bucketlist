@@ -49,6 +49,7 @@ const WheelDisplay = ({
   allMovies = [],
   allWheels = [],
   listId,
+  canSaveWheels,
   setAllWheels,
   onAddToList,
 }) => {
@@ -70,7 +71,8 @@ const WheelDisplay = ({
 
   const savedVersion =
     savedWheels.find((saved) => saved.id === wheel.id) || NEW_WHEEL;
-  const hasChanges = !isSameWheel(wheel, savedVersion);
+  // Someone who can't save has nothing to lose by leaving
+  const hasChanges = canSaveWheels && !isSameWheel(wheel, savedVersion);
   const savableMovies = getSavableMovies(wheel);
   const hasTyped = savableMovies.length < wheel.movies.length;
   const canSave = hasChanges && savableMovies.length > 0 && !pendingAction;
@@ -266,7 +268,7 @@ const WheelDisplay = ({
     <div className="wheel-view">
       <ToastMessage action={toastAction} />
 
-      <nav className="wheel-tabs" aria-label="Your wheels">
+      <nav className="wheel-tabs" aria-label="Wheels in this list">
         {savedWheels.map((saved) => (
           <button
             key={saved.id}
@@ -286,39 +288,47 @@ const WheelDisplay = ({
         </button>
       </nav>
 
-      <div className="wheel-heading">
-        <input
-          type="text"
-          className="wheel-name"
-          placeholder="Name this wheel"
-          aria-label="Wheel name"
-          value={wheel.name}
-          onChange={(e) =>
-            setWheel((prev) => ({ ...prev, name: e.target.value }))
-          }
-          onKeyDown={(e) => e.key === 'Enter' && canSave && saveWheel()}
-        />
-        <button
-          className="button-primary"
-          onClick={saveWheel}
-          disabled={!canSave}
-        >
-          {pendingAction === 'save'
-            ? 'Saving...'
-            : wheel.id && !hasChanges
-              ? 'Saved'
-              : 'Save'}
-        </button>
-        {wheel.id && (
+      {canSaveWheels ? (
+        <div className="wheel-heading">
+          <input
+            type="text"
+            className="wheel-name"
+            placeholder="Name this wheel"
+            aria-label="Wheel name"
+            value={wheel.name}
+            onChange={(e) =>
+              setWheel((prev) => ({ ...prev, name: e.target.value }))
+            }
+            onKeyDown={(e) => e.key === 'Enter' && canSave && saveWheel()}
+          />
           <button
-            className="button-quiet"
-            onClick={() => setConfirming('delete')}
-            disabled={Boolean(pendingAction)}
+            className="button-primary"
+            onClick={saveWheel}
+            disabled={!canSave}
           >
-            {pendingAction === 'delete' ? 'Deleting...' : 'Delete'}
+            {pendingAction === 'save'
+              ? 'Saving...'
+              : wheel.id && !hasChanges
+                ? 'Saved'
+                : 'Save'}
           </button>
-        )}
-      </div>
+          {wheel.id && (
+            <button
+              className="button-quiet"
+              onClick={() => setConfirming('delete')}
+              disabled={Boolean(pendingAction)}
+            >
+              {pendingAction === 'delete' ? 'Deleting...' : 'Delete'}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="wheel-view-only">
+          {listId
+            ? 'You can spin and try changes here, but only editors can save wheels in this list.'
+            : 'Make a list first to save wheels.'}
+        </p>
+      )}
 
       {confirming && !pendingAction && (
         <div className="wheel-confirm" role="alert">

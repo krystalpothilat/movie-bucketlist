@@ -74,7 +74,11 @@ beforeEach(() => {
     if (url.includes('get-saved-wheels')) return reply(wheels);
     if (url.includes('get-lists')) {
       return reply(
-        lists.map((l) => ({ ...l, _count: { movies: movies[l.id].length } }))
+        lists.map((l) => ({
+          role: 'owner',
+          ...l,
+          _count: { movies: movies[l.id].length },
+        }))
       );
     }
     if (failWith) return reply(...failWith);
@@ -347,15 +351,36 @@ test('a wrong invite code says so', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Code not found');
 });
 
-test('deleting a list removes its wheels, and keeps the others', async () => {
-  const wheel = (id, name, listId) => ({ id, name, listId, movies: [] });
+const wheel = (id, name, listId) => ({ id, name, listId, movies: [] });
+const shownWheelTabs = () =>
+  [
+    ...document.querySelectorAll('.wheel-page:not([hidden]) nav .wheel-tab'),
+  ].map((tab) => tab.textContent);
+
+test('each list shows its own wheels, and unsaved work waits', async () => {
   wheels = [wheel('w1', 'Scary wheel', 'l1'), wheel('w2', 'Funny', 'l2')];
   render(<HomePage />);
   await screen.findByRole('img', { name: 'Alien' });
   click(screen.getByText('Wheel'));
-  expect(screen.getByText('Scary wheel')).toBeInTheDocument();
+  expect(shownWheelTabs()).toEqual(['Scary wheel', 'New wheel']);
+  type(screen.getByLabelText('Wheel name'), 'Half done');
+
+  click(screen.getByText('Comedy'));
+  await waitFor(() => expect(shownWheelTabs()).toEqual(['Funny', 'New wheel']));
+  click(screen.getByText('Scary', { selector: '.list-panel-item-name' }));
+  await waitFor(() =>
+    expect(shownWheelTabs()).toEqual(['Scary wheel', 'New wheel'])
+  );
+  expect(screen.getByDisplayValue('Half done')).toBeInTheDocument();
+});
+
+test('deleting a list removes its wheels, and keeps the others', async () => {
+  wheels = [wheel('w1', 'Scary wheel', 'l1'), wheel('w2', 'Funny', 'l2')];
+  render(<HomePage />);
+  await screen.findByRole('img', { name: 'Alien' });
+  click(screen.getByText('Wheel'));
   await deleteList('Scary');
 
-  await waitFor(() => expect(screen.queryByText('Scary wheel')).toBeNull());
-  expect(screen.getByLabelText('Wheel name')).toHaveValue('Funny');
+  await waitFor(() => expect(shownWheelTabs()).toEqual(['Funny', 'New wheel']));
+  expect(screen.queryByText('Scary wheel')).toBeNull();
 });

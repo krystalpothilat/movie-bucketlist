@@ -30,6 +30,7 @@
 
 .wheel-tabs,
 .wheel-heading,
+.wheel-view-only,
 .wheel-confirm,
 .wheel-picker {
   grid-column: 2;
@@ -101,6 +102,12 @@
 .wheel-heading .button-primary {
   min-width: 84px;
   min-height: 44px;
+}
+
+.wheel-view-only {
+  margin: 14px 0 0;
+  color: var(--text-dim);
+  font-size: 15px;
 }
 
 .wheel-confirm {

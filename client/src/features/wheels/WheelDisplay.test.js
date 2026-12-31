@@ -20,12 +20,13 @@ const savedWheel = {
   movies: [{ id: 'wm1', movieId: 'm1', color: 0, movie: { title: 'Alien' } }],
 };
 
-const Wheel = ({ wheels, onAddToList }) => {
+const Wheel = ({ wheels, onAddToList, canSaveWheels = true }) => {
   const [allWheels, setAllWheels] = useState(wheels);
   return (
     <WheelDisplay
       allMovies={allMovies}
       listId="l1"
+      canSaveWheels={canSaveWheels}
       allWheels={allWheels}
       setAllWheels={setAllWheels}
       onAddToList={onAddToList}
@@ -281,4 +282,17 @@ test('stops clearly inside the winning slice, and only animates a spin', () => {
   fireEvent.click(screen.getByText('Leave wheel'));
   expect(wheel).not.toHaveClass('spinning');
   jest.useRealTimers();
+});
+
+test('someone who can only view can spin, but gets no save or delete', () => {
+  render(<Wheel wheels={[savedWheel]} canSaveWheels={false} />);
+  expect(slices()).toEqual(['Alien']);
+  expect(screen.queryByLabelText('Wheel name')).toBeNull();
+  expect(screen.queryByText('Save')).toBeNull();
+  expect(screen.queryByText('Delete')).toBeNull();
+  pick('Scream');
+  expect(screen.getByText('Spin')).toBeEnabled();
+
+  fireEvent.click(tab('New wheel'));
+  expect(slices()).toEqual([]);
 });

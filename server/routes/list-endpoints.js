@@ -26,10 +26,19 @@ router.get('/get-lists', async (req, res) => {
           { members: { some: { userId: req.user.id } } },
         ],
       },
-      select: LIST_FIELDS,
+      select: {
+        ...LIST_FIELDS,
+        members: { where: { userId: req.user.id }, select: { role: true } },
+      },
       orderBy: { createdAt: 'asc' },
     });
-    res.json(lists);
+    res.json(
+      lists.map(({ members, ...list }) => ({
+        ...list,
+        // The user's own role in the list
+        role: list.ownerId === req.user.id ? 'owner' : members[0]?.role,
+      }))
+    );
   } catch (err) {
     res.status(500).send('Error fetching lists');
   }

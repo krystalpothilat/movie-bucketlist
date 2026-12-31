@@ -35,9 +35,11 @@ const genres = [
   { value: 'Western', label: 'Western' },
 ];
 
+// Viewers can spin a list's wheels but not save them
+const WHEEL_EDITOR_ROLES = ['owner', 'admin', 'editor'];
+
 const HomePage = () => {
   const [viewType, setViewType] = useState('grid');
-  const [wheelOpened, setWheelOpened] = useState(false);
   const [sortBy, setSortType] = useState('alphabetical');
   const [genreTypes, setGenreTypes] = useState([]);
   const [genreDropdownOpen, setGenreDropdownOpen] = useState(false);
@@ -49,7 +51,7 @@ const HomePage = () => {
   const [searchTitle, setSearchTitle] = useState('');
   const [seenToggle, setSeenToggle] = useState(null);
   const [allWheels, setAllWheels] = useState([]);
-  const [wheelViewKey, setWheelViewKey] = useState(0);
+  const [wheelListIds, setWheelListIds] = useState([]); // lists whose wheels were opened
   const [lists, setLists] = useState([]);
   const [listsLoaded, setListsLoaded] = useState(false);
   const [selectedListId, setSelectedListId] = useState(null);
@@ -121,6 +123,15 @@ const HomePage = () => {
     }
   }, []);
 
+  const fetchWheels = async () => {
+    try {
+      const res = await ApiFetch('/api/wheels/get-saved-wheels');
+      if (res.ok) setAllWheels(await res.json());
+    } catch (err) {
+      console.error('Error fetching wheels:', err);
+    }
+  };
+
   // After adding/deleting a movie: reload the list and the sidebar counts
   const refreshMovies = (listId) =>
     Promise.all([handleSelectList(listId, true), fetchLists()]);
@@ -149,12 +160,8 @@ const HomePage = () => {
     setLists(remaining);
     setMoviesByList(({ [deletedId]: removed, ...rest }) => rest);
 
-    // Its wheels are gone too, so start the wheel view over
-    const keptWheels = allWheels.filter((wheel) => wheel.listId !== deletedId);
-    if (keptWheels.length < allWheels.length) {
-      setAllWheels(keptWheels);
-      setWheelViewKey((prev) => prev + 1);
-    }
+    setAllWheels((prev) => prev.filter((wheel) => wheel.listId !== deletedId));
+    setWheelListIds((prev) => prev.filter((id) => id !== deletedId));
 
     if (selectedListId !== deletedId) return;
     if (remaining.length > 0) handleSelectList(remaining[0].id);
@@ -162,18 +169,23 @@ const HomePage = () => {
   };
 
   // Picking a list closes the panel, so the movies are in view
-  const openList = (listId, forceRefresh) => {
+  const openList = async (listId, forceRefresh) => {
     setListPanelOpen(false);
+    // A list that was just joined brings its wheels along
+    if (forceRefresh) await fetchWheels();
     return handleSelectList(listId, forceRefresh);
-  };
-
-  const openView = (view) => {
-    setViewType(view);
-    if (view === 'wheel') setWheelOpened(true);
   };
 
   const selectedList = lists.find((list) => list.id === selectedListId);
   const isWheelDisplayView = viewType === 'wheel';
+
+  useEffect(() => {
+    if (!isWheelDisplayView || !listsLoaded) return;
+    setWheelListIds((prev) =>
+      prev.includes(selectedListId) ? prev : [...prev, selectedListId]
+    );
+  }, [isWheelDisplayView, listsLoaded, selectedListId]);
+
   const isPhone = useMediaQuery('(max-width: 700px)');
 
   // In the header on wide screens. On phones it goes below the view buttons,
@@ -242,7 +254,7 @@ const HomePage = () => {
         listPanelOpen={listPanelOpen}
         toggleListPanel={() => setListPanelOpen((p) => !p)}
         viewType={viewType}
-        setViewType={openView}
+        setViewType={setViewType}
         sortBy={sortBy}
         setSortBy={setSortType}
         genres={genres}
@@ -284,19 +296,26 @@ const HomePage = () => {
         />
 
         <div className="page-content">
-          {/* Stays in place once opened, so an unsaved wheel isn't lost */}
-          {wheelOpened && (
-            <div className="wheel-page" hidden={!isWheelDisplayView}>
+          {/* Each list's wheels stay in place once opened, so an unsaved wheel
+              isn't lost when switching lists or going back to the movies */}
+          {wheelListIds.map((listId) => (
+            <div
+              key={listId}
+              className="wheel-page"
+              hidden={!isWheelDisplayView || listId !== selectedListId}
+            >
               <WheelDisplay
-                key={wheelViewKey}
-                listId={selectedListId}
-                allMovies={moviesByList[selectedListId]}
-                allWheels={allWheels}
+                listId={listId}
+                canSaveWheels={WHEEL_EDITOR_ROLES.includes(
+                  lists.find((list) => list.id === listId)?.role
+                )}
+                allMovies={moviesByList[listId]}
+                allWheels={allWheels.filter((wheel) => wheel.listId === listId)}
                 setAllWheels={setAllWheels}
                 onAddToList={addFromWheel}
               />
             </div>
-          )}
+          ))}
           {!isWheelDisplayView && listsLoaded && lists.length === 0 && (
             <FirstList onCreateList={createList} />
           )}

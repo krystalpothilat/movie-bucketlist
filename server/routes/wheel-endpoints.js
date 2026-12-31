@@ -3,6 +3,7 @@ const router = express.Router();
 
 const prisma = require('../lib/prisma');
 const { cleanText } = require('../lib/text');
+const { listsOpenTo, listsWithWheelsEditableBy } = require('../lib/listAccess');
 
 // Leaves out entries without a movie, and repeats of the same movie
 const toWheelMovies = (movies) => {
@@ -13,6 +14,11 @@ const toWheelMovies = (movies) => {
   return [...byId.values()];
 };
 
+const findEditableWheel = (wheelId, userId) =>
+  prisma.wheel.findFirst({
+    where: { id: wheelId, list: listsWithWheelsEditableBy(userId) },
+  });
+
 // SAVE WHEEL
 router.post('/save-wheel', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
@@ -20,28 +26,15 @@ router.post('/save-wheel', async (req, res) => {
   try {
     const { name, movies, listId } = req.body;
 
-    // The list that is open in the app. Someone else's shared list can't hold
-    // the user's wheels yet, so then it goes in their own first list.
-    const ownLists = await prisma.list.findMany({
-      where: { ownerId: req.user.id },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true },
+    const list = await prisma.list.findFirst({
+      where: {
+        id: cleanText(listId),
+        ...listsWithWheelsEditableBy(req.user.id),
+      },
     });
-    let list = ownLists.find(({ id }) => id === listId) || ownLists[0];
 
     if (!list) {
-      list = await prisma.list.create({
-        data: {
-          name: 'My Movie List',
-          ownerId: req.user.id,
-          members: {
-            create: {
-              userId: req.user.id,
-              role: 'admin',
-            },
-          },
-        },
-      });
+      return res.status(403).send('You can’t save wheels in this list');
     }
 
     const wheelMovies = toWheelMovies(movies);
@@ -75,22 +68,8 @@ router.delete('/delete-wheel/:id', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
   try {
-    const wheel = await prisma.wheel.findUnique({
-      where: {
-        id: req.params.id,
-      },
-      include: {
-        list: true,
-      },
-    });
-
-    if (!wheel) {
-      return res.status(404).send('Wheel not found');
-    }
-
-    if (wheel.list?.ownerId !== req.user.id) {
-      return res.status(403).send('Only the owner can delete wheels');
-    }
+    const wheel = await findEditableWheel(req.params.id, req.user.id);
+    if (!wheel) return res.status(403).send('You can’t delete this wheel');
 
     await prisma.wheel.delete({
       where: {
@@ -112,22 +91,8 @@ router.post('/update-wheel/:id', async (req, res) => {
   try {
     const { name, movies } = req.body;
 
-    const wheel = await prisma.wheel.findUnique({
-      where: {
-        id: req.params.id,
-      },
-      include: {
-        list: true,
-      },
-    });
-
-    if (!wheel) {
-      return res.status(404).send('Wheel not found');
-    }
-
-    if (wheel.list?.ownerId !== req.user.id) {
-      return res.status(403).send('Only the owner can edit wheels');
-    }
+    const wheel = await findEditableWheel(req.params.id, req.user.id);
+    if (!wheel) return res.status(403).send('You can’t edit this wheel');
 
     const wheelMovies = toWheelMovies(movies);
 
@@ -159,17 +124,13 @@ router.post('/update-wheel/:id', async (req, res) => {
   }
 });
 
-// GET ALL WHEELS
+// GET THE WHEELS OF ALL THE USER'S LISTS
 router.get('/get-saved-wheels', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
   try {
     const wheels = await prisma.wheel.findMany({
-      where: {
-        list: {
-          ownerId: req.user.id,
-        },
-      },
+      where: { list: listsOpenTo(req.user.id) },
       include: {
         movies: {
           include: {

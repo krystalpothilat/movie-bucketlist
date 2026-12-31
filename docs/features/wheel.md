@@ -4,7 +4,7 @@ Pick a random movie from a wheel of chosen movies.
 
 ## How it works
 
-1. Saved wheels are in a row at the top. The first one opens by default. "New wheel" starts an empty one.
+1. The open list's saved wheels are in a row at the top. The first one opens by default. "New wheel" starts an empty one.
 2. The name is next to Save and Delete. Save is only active when there are changes and at least one movie. Delete asks first.
 3. The movies have two tabs. "On the wheel" lists only what is on the wheel, including movies from other lists, with a button to remove each one. "All movies" is the open list, with search. On phones they open over the wheel.
 4. Text that is not in the list can go on the wheel too. "Add to list" next to it opens the Add movie popup with that text searched. Once the movie is added, it replaces the text on the wheel. Typed text is only for the moment: it is never saved, and leaving the wheel asks first.
@@ -29,7 +29,9 @@ Save and update send `{ name, listId, movies: [{ movieId, color }] }`. `listId` 
 
 ## Wheels and lists
 
-A new wheel belongs to the list that is open when it is saved, and is deleted with that list. In a list someone else shared, it goes in the user's own first list instead. All of a user's wheels still show, whichever list is open.
+A wheel belongs to the list that was open when it was saved. Only the open list's wheels show, and deleting the list deletes them. An unsaved wheel is still there after switching lists and back.
+
+Everyone in a shared list sees its wheels and can spin them or try changes. The owner, admins and editors can save, rename and delete them. Changes by others show after a reload.
 
 ## Code
 

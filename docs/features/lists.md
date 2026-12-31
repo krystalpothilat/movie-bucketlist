@@ -14,11 +14,11 @@
 - Opening Share creates a new code, and the previous one stops working.
 - People who join are `viewer`s. Joining is limited to 10 attempts per 15 minutes.
 
-| Role     | View movies | Save own seen, rating, notes | Add and delete movies |
-| -------- | ----------- | ---------------------------- | --------------------- |
-| `viewer` | Yes         | Yes                          | No                    |
-| `editor` | Yes         | Yes                          | No                    |
-| `admin`  | Yes         | Yes                          | Yes                   |
+| Role     | View movies and wheels | Save own seen, rating, notes | Save and delete wheels | Add and delete movies |
+| -------- | ---------------------- | ---------------------------- | ---------------------- | --------------------- |
+| `viewer` | Yes                    | Yes                          | No                     | No                    |
+| `editor` | Yes                    | Yes                          | Yes                    | No                    |
+| `admin`  | Yes                    | Yes                          | Yes                    | Yes                   |
 
 The API can change roles and remove members, but there is no screen for it yet.
 
