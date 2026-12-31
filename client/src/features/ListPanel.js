@@ -8,6 +8,7 @@ export default function ListPanel({
   selectedListId,
   onSelectList,
   refreshLists,
+  onListDeleted,
 }) {
   const [creating, setCreating] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -37,6 +38,10 @@ export default function ListPanel({
         setNewListName('');
         setCreating(false);
         refreshLists?.();
+        if (!selectedListId) {
+          const list = await res.json();
+          onSelectList(list.id);
+        }
       }
     } catch (err) {
       console.error('Error creating list:', err);
@@ -83,11 +88,10 @@ export default function ListPanel({
         return;
       }
 
-      console.log('List deleted successfully');
       setEditingId(null);
       setEditingName('');
       setDeleteConfirmId(null);
-      refreshLists?.();
+      onListDeleted?.(deleteConfirmId);
     } catch (err) {
       console.error('Error deleting list:', err);
     }

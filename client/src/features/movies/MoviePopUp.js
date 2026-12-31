@@ -26,6 +26,19 @@ const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
   );
 };
 
+const EMPTY_MOVIE = {
+  title: '',
+  description: '',
+  genre: [],
+  imdb_link: '',
+  year: '',
+  image: '',
+};
+
+// 4xx responses carry a message meant for the user; 5xx ones do not
+const getErrorMessage = async (response, fallback) =>
+  response.status < 500 ? (await response.text()) || fallback : fallback;
+
 const MoviePopUp = ({
   title,
   movieId,
@@ -48,17 +61,8 @@ const MoviePopUp = ({
   const [currentNotes, setCurrentNotes] = useState(notes ?? '');
   const [saving, setSaving] = useState(false);
   const clickTimerRef = useRef(null);
-  const [newMovieData, setNewMovieData] = useState({
-    title: '',
-    description: '',
-    genre: [],
-    rating: '',
-    imdb_link: '',
-    imdbid: '',
-    year: '',
-    image: '',
-    seen: false,
-  });
+  const [error, setError] = useState('');
+  const [newMovieData, setNewMovieData] = useState(EMPTY_MOVIE);
 
   const handleInputChange = (e) => setAddMovieTitle(e.target.value);
 
@@ -83,35 +87,36 @@ const MoviePopUp = ({
   };
 
   const saveAll = async () => {
+    const updates = {
+      rating: currentRating,
+      seen: currentSeen,
+      notes: currentNotes,
+    };
+
     setSaving(true);
+    setError('');
     try {
       const res = await ApiFetch('/api/movies/update-user-data', {
         method: 'POST',
-        body: JSON.stringify({
-          movieId,
-          rating: currentRating,
-          seen: currentSeen,
-          notes: currentNotes,
-          listId,
-        }),
+        body: JSON.stringify({ movieId, listId, ...updates }),
       });
       if (res.ok) {
-        onUpdate?.(movieId, {
-          rating: currentRating,
-          seen: currentSeen,
-          notes: currentNotes,
-        });
+        onUpdate?.(movieId, updates);
+        onClose();
       } else {
-        console.error('Error saving:', await res.text());
+        setError(await getErrorMessage(res, 'Could not save. Try again.'));
       }
     } catch (err) {
       console.error('Error saving:', err);
+      setError('Could not save. Try again.');
     } finally {
       setSaving(false);
     }
   };
 
   const deleteMovie = async () => {
+    setSaving(true);
+    setError('');
     try {
       const response = await ApiFetch('/api/movies/delete-movie', {
         method: 'POST',
@@ -125,19 +130,34 @@ const MoviePopUp = ({
         await refreshMovies(listId, true);
         onClose();
       } else {
-        console.error('Error deleting movie:', await response.text());
+        setError(
+          await getErrorMessage(response, 'Could not delete movie. Try again.')
+        );
       }
-    } catch (error) {
-      console.error('Error deleting movie:', error);
+    } catch (err) {
+      console.error('Error deleting movie:', err);
+      setError('Could not delete movie. Try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
   const addMovie = async () => {
+    if (!listId) {
+      setError('Create a list first, then add movies to it.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
     try {
       const response = await ApiFetch('/api/movies/add-movie', {
         method: 'POST',
         body: JSON.stringify({
-          ...newMovieData,
+          title: newMovieData.title,
+          poster: newMovieData.image,
+          genre: newMovieData.genre,
+          year: newMovieData.year,
           listId,
         }),
       });
@@ -146,22 +166,31 @@ const MoviePopUp = ({
         await refreshMovies(listId, true);
         onClose();
       } else {
-        console.error('Error adding movie:', await response.text());
+        setError(
+          await getErrorMessage(response, 'Could not add movie. Try again.')
+        );
       }
-    } catch (error) {
-      console.error('Error adding movie:', error);
+    } catch (err) {
+      console.error('Error adding movie:', err);
+      setError('Could not add movie. Try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
   const searchMovie = async (newTitle) => {
+    if (!newTitle.trim()) return;
+    setError('');
+    setNewMovieData(EMPTY_MOVIE);
     try {
       const apiKey = process.env.REACT_APP_OMDB_API_KEY;
       if (!apiKey) {
         console.error('OMDB API key is missing');
+        setError('Movie search is unavailable right now.');
         return;
       }
       const response = await fetch(
-        `https://www.omdbapi.com/?apikey=${apiKey}&t=${encodeURIComponent(newTitle)}`
+        `https://www.omdbapi.com/?apikey=${apiKey}&t=${encodeURIComponent(newTitle.trim())}`
       );
       const data = await response.json();
       if (data.Response === 'True') {
@@ -169,18 +198,16 @@ const MoviePopUp = ({
           title: data.Title,
           description: data.Plot,
           genre: data.Genre.split(', '),
-          rating: data.imdbRating,
           imdb_link: `https://www.imdb.com/title/${data.imdbID}/`,
-          image: data.Poster,
+          image: data.Poster === 'N/A' ? '' : data.Poster,
           year: data.Year,
-          imdbid: data.imdbID,
-          seen: false,
         });
       } else {
-        console.error(data.Error);
+        setError(data.Error || 'Movie not found!');
       }
-    } catch (error) {
-      console.error('Error fetching movie data:', error);
+    } catch (err) {
+      console.error('Error fetching movie data:', err);
+      setError('Could not search for movies. Try again.');
     }
   };
 
@@ -267,9 +294,19 @@ const MoviePopUp = ({
             </a>
           )}
 
-          {addMovieBool && (
-            <button className="add-movie-confirm-button" onClick={addMovie}>
-              Add Movie
+          {error && (
+            <p className="pop-up-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {addMovieBool && newMovieData.title && (
+            <button
+              className="add-movie-confirm-button"
+              onClick={addMovie}
+              disabled={saving}
+            >
+              {saving ? 'Adding...' : 'Add Movie'}
             </button>
           )}
 
@@ -326,7 +363,11 @@ const MoviePopUp = ({
                 >
                   {saving ? 'Saving...' : 'Save'}
                 </button>
-                <button className="delete-btn" onClick={deleteMovie}>
+                <button
+                  className="delete-btn"
+                  onClick={deleteMovie}
+                  disabled={saving}
+                >
                   Delete
                 </button>
               </div>

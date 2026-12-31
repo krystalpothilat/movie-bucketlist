@@ -53,6 +53,7 @@
   border-bottom-right-radius: 20px;
   font-family: 'Raleway', sans-serif;
   overflow-y: auto;
+  overscroll-behavior: none;
   flex: 1;
 }
 
@@ -77,6 +78,12 @@
 .pop-up-info {
   font-size: 14px;
   color: #e0e0e0;
+  margin: 0;
+}
+
+.pop-up-error {
+  font-size: 14px;
+  color: #ff8a8a;
   margin: 0;
 }
 

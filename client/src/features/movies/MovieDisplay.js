@@ -14,6 +14,7 @@ const MovieDisplay = ({
   selectedListId,
   moviesByList,
   setMoviesByList,
+  refreshMovies,
 }) => {
   const [selectedMovie, setSelectedMovie] = useState(null);
 
@@ -108,8 +109,6 @@ const MovieDisplay = ({
 
       return newState;
     });
-
-    setSelectedMovie(null);
   };
 
   return (
@@ -145,6 +144,7 @@ const MovieDisplay = ({
             onClose={handleClosePopUp}
             onUpdate={handleMovieUpdate}
             listId={selectedListId}
+            refreshMovies={refreshMovies}
           />
         )}
       </div>

@@ -94,8 +94,6 @@ const HomePage = () => {
 
       const movies = await res.json();
 
-      console.log('Refreshing list:', listId, movies);
-
       setMoviesByList((prev) => ({
         ...prev,
         [listId]: movies,
@@ -106,12 +104,30 @@ const HomePage = () => {
   };
 
   const fetchLists = useCallback(async () => {
-    const res = await ApiFetch('/api/lists/get-lists');
+    try {
+      const res = await ApiFetch('/api/lists/get-lists');
 
-    if (res.ok) {
-      setLists(await res.json());
+      if (res.ok) {
+        setLists(await res.json());
+      }
+    } catch (err) {
+      console.error('Error fetching lists:', err);
     }
   }, []);
+
+  // After adding/deleting a movie: reload the list and the sidebar counts
+  const refreshMovies = (listId) =>
+    Promise.all([handleSelectList(listId, true), fetchLists()]);
+
+  const handleListDeleted = (deletedId) => {
+    const remaining = lists.filter((list) => list.id !== deletedId);
+    setLists(remaining);
+    setMoviesByList(({ [deletedId]: removed, ...rest }) => rest);
+
+    if (selectedListId !== deletedId) return;
+    if (remaining.length > 0) handleSelectList(remaining[0].id);
+    else setSelectedListId(null);
+  };
 
   const isWheelDisplayView = viewType === 'wheel';
 
@@ -132,7 +148,6 @@ const HomePage = () => {
   };
 
   const addMovieButtonClicked = () => {
-    console.log('Selected list ID:', selectedListId);
     setAddMovieToggle((prev) => !prev);
   };
   const handleClosePopUp = () => {
@@ -232,7 +247,7 @@ const HomePage = () => {
             onClose={handleClosePopUp}
             addMovieBool={true}
             listId={selectedListId}
-            refreshMovies={handleSelectList}
+            refreshMovies={refreshMovies}
           />
         )}
       </div>
@@ -244,6 +259,7 @@ const HomePage = () => {
           selectedListId={selectedListId}
           onSelectList={handleSelectList}
           refreshLists={fetchLists}
+          onListDeleted={handleListDeleted}
         />
 
         <div className="page-content">
@@ -259,7 +275,7 @@ const HomePage = () => {
               selectedListId={selectedListId}
               moviesByList={moviesByList}
               setMoviesByList={setMoviesByList}
-              refreshMovies={handleSelectList}
+              refreshMovies={refreshMovies}
             />
           )}
         </div>

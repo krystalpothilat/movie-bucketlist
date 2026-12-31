@@ -232,6 +232,16 @@ router.post('/add-movie', async (req, res) => {
           year: year || movie.year,
         },
       });
+    } else if (
+      poster &&
+      !movie.poster &&
+      (!movie.year || movie.year === year)
+    ) {
+      // Repair movies that were saved without a poster
+      movie = await prisma.movie.update({
+        where: { id: movie.id },
+        data: { poster },
+      });
     }
 
     const listMovie = await prisma.listMovie.create({
@@ -262,6 +272,11 @@ router.post('/add-movie', async (req, res) => {
       addedAt: listMovie.addedAt,
     });
   } catch (err) {
+    // Unique constraint on (listId, movieId)
+    if (err.code === 'P2002') {
+      return res.status(409).send('This movie is already in the list.');
+    }
+
     console.error('Error adding movie:', err);
     res.status(500).send('Server error adding movie');
   }

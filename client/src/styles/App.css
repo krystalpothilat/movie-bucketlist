@@ -1,4 +1,5 @@
 html,
 body {
   overflow-x: hidden;
+  overscroll-behavior: none; /* no bounce at the top and bottom */
 }
