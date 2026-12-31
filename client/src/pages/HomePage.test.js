@@ -235,3 +235,32 @@ test('with no lists, adding explains why; a new list is then selected', async ()
     ).toHaveClass('active')
   );
 });
+
+test('sorts by rating, with ties and unrated movies alphabetical', async () => {
+  movies.l1 = [
+    { ...movie('1', 'Unrated B'), rating: null },
+    { ...movie('2', 'Low'), rating: 0.5 },
+    { ...movie('3', 'Top B'), rating: 5 },
+    { ...movie('4', 'Unrated A'), rating: null },
+    { ...movie('5', 'Top A'), rating: 5 },
+  ];
+  render(<HomePage />);
+  await screen.findByRole('img', { name: 'Low' });
+  const titles = () =>
+    [...document.querySelectorAll('.movie-title')].map((t) => t.textContent);
+  const select = document.querySelector('#sortBySelect');
+
+  expect([...select.options].map((o) => o.text)).toEqual([
+    'Alphabetical',
+    'Your Rating',
+  ]);
+  expect(screen.queryByText('Not rated')).toBeNull();
+  type(select, 'rating');
+  expect(screen.getAllByText('Not rated')).toHaveLength(2);
+  expect(screen.getAllByLabelText('Rated 5 out of 5')).toHaveLength(2);
+  expect(screen.getByLabelText('Rated 0.5 out of 5')).toBeInTheDocument();
+  expect(titles()).toEqual(['Top A', 'Top B', 'Low', 'Unrated A', 'Unrated B']);
+  type(select, 'alphabetical');
+  expect(screen.queryByText('Not rated')).toBeNull();
+  expect(titles()).toEqual(['Low', 'Top A', 'Top B', 'Unrated A', 'Unrated B']);
+});

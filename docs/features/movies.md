@@ -28,6 +28,15 @@ This removes the movie from the list only. The `Movie` record and the user's rat
 
 Tapping Seen changes the popup border as a preview, but nothing is saved until the user presses Save. Save stores all three, updates the card and closes the popup. If it fails, the popup stays open with an error. Closing the popup without saving discards the changes.
 
+## Sorting
+
+- **Alphabetical:** by title. Always used while searching.
+- **Your Rating:** highest first, then unrated movies. Each card shows its stars, or "Not rated", underneath.
+
+Ties are alphabetical. Movies imported from the old database have no rating, because the old rating was OMDb's score.
+
+`ListMovie.addedAt` is still recorded, but it is not a sort option. Imported movies have the import time, not the date they were really added.
+
 ## Client state
 
 `HomePage` keeps movies in `moviesByList`, keyed by list ID. After an add or delete, `refreshMovies` reloads that list and the sidebar counts.

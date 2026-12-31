@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import '../../styles/FiltersBar.css';
 import { icons } from '../../assets/icons';
 
+const SORT_OPTIONS = [
+  { value: 'alphabetical', label: 'Alphabetical' },
+  { value: 'rating', label: 'Your Rating' },
+];
+
 export default function FiltersBar({
   // VIEW
   viewType,
@@ -102,9 +107,11 @@ export default function FiltersBar({
               onChange={handleSortTypeChange}
             >
               <optgroup label="Sort By">
-                <option value="alphabetical">Alphabetical</option>
-                <option value="date">Date Added</option>
-                <option value="rating">Your Rating</option>
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </optgroup>
             </select>
 
@@ -226,23 +233,16 @@ export default function FiltersBar({
             </button>
             <div className="filter-section-title">Order</div>
 
-            <label>
-              <input
-                type="checkbox"
-                checked={sortBy === 'rank'}
-                onChange={() => setSortBy('rank')}
-              />
-              Rank
-            </label>
-
-            <label>
-              <input
-                type="checkbox"
-                checked={sortBy === 'alphabetical'}
-                onChange={() => setSortBy('alphabetical')}
-              />
-              Alphabetical
-            </label>
+            {SORT_OPTIONS.map((option) => (
+              <label key={option.value}>
+                <input
+                  type="checkbox"
+                  checked={sortBy === option.value}
+                  onChange={() => setSortBy(option.value)}
+                />
+                {option.label}
+              </label>
+            ))}
           </div>
 
           {/* SEEN */}

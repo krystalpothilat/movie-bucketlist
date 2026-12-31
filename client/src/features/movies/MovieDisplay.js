@@ -5,6 +5,8 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import '../../styles/MovieDisplay.css';
 import { imgs } from '../../assets/imgs';
 
+const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '');
+
 const MovieDisplay = ({
   viewType,
   sortBy,
@@ -60,19 +62,15 @@ const MovieDisplay = ({
       );
     }
 
-    if (searchTitle && searchTitle.trim()) {
-      filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-    } else if (sortBy === 'date') {
-      filtered.sort((a, b) => new Date(b.addedAt) - new Date(a.addedAt));
-    } else if (sortBy === 'rating') {
-      filtered.sort((a, b) => {
-        if (b.rating == null && a.rating == null) return 0;
-        if (a.rating == null) return 1;
-        if (b.rating == null) return -1;
-        return b.rating - a.rating;
-      });
+    const isSearching = Boolean(searchTitle && searchTitle.trim());
+
+    if (!isSearching && sortBy === 'rating') {
+      // Highest first; unrated movies go last
+      filtered.sort(
+        (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byTitle(a, b)
+      );
     } else {
-      filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      filtered.sort(byTitle);
     }
 
     return filtered;
@@ -123,6 +121,8 @@ const MovieDisplay = ({
               title={movie.title}
               image={movie.image || imgs.gray_temp_img}
               seen={movie.seen}
+              rating={movie.rating}
+              showRating={sortBy === 'rating'}
               onClick={() => handleCardClick(movie)}
             />
           </div>

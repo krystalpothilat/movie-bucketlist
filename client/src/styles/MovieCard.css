@@ -76,6 +76,40 @@
   white-space: normal;
 }
 
+/* Rating sits in the gap below the card, so cards don't move */
+.movie-card > .card-rating {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.movie-card > .card-rating--unrated {
+  color: #9ca3af;
+  font-family: 'Raleway', sans-serif;
+  font-size: 0.85rem;
+  line-height: 1.25rem;
+}
+
+.card-rating-stars {
+  position: relative;
+  display: inline-block;
+  color: #444;
+  white-space: nowrap;
+}
+
+.card-rating-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: #ffd700;
+}
+
 /* ── Responsive ── */
 /* @media (max-width: 1000px) {
   .movie-card {
