@@ -18,6 +18,7 @@ const getGenreLabel = (genreTypes) => {
 };
 
 export default function FiltersBar({
+  children,
   // LIST
   listName,
   movies,
@@ -73,6 +74,8 @@ export default function FiltersBar({
           </p>
         )}
       </div>
+
+      {children}
 
       {viewType !== 'wheel' && (
         <div className="filters">

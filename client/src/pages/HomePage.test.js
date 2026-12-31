@@ -122,9 +122,9 @@ const listRow = (name) =>
 
 const deleteList = async (name) => {
   const row = listRow(name);
-  click(within(row).getByTitle('Edit'));
+  click(within(row).getByText('Edit'));
   click(screen.getByText('Delete'));
-  click(screen.getByText('Confirm'));
+  click(screen.getByText('Delete list'));
 };
 
 const openSearch = (text) => {
@@ -242,17 +242,19 @@ test('deleting the open list switches to the next one', async () => {
 test('with no lists, adding explains why; a new list is then selected', async () => {
   lists = [];
   render(<HomePage />);
-  await screen.findByText('No lists yet.');
+  await screen.findByText('Make your first list');
   click(await pickMovie());
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Create a list first'
   );
 
-  click(screen.getByText('+ New List'));
-  type(screen.getByPlaceholderText('List name...'), 'Date Night');
-  click(screen.getByText('Create'));
+  click(screen.getByLabelText('Close'));
+  type(screen.getByLabelText('List name'), 'Date Night');
+  click(screen.getByText('Create list'));
 
   await waitFor(() => expect(listRow('Date Night')).toHaveClass('active'));
+  expect(screen.queryByText('Make your first list')).toBeNull();
+  expect(await screen.findByText(/This list is empty/)).toBeInTheDocument();
 });
 
 test('sorts by rating, with ties and unrated movies alphabetical', async () => {
@@ -337,4 +339,14 @@ test('only the button that was pressed shows progress', async () => {
   expect(screen.getByText('Deleting...')).toBeDisabled();
   expect(screen.getByText('Save')).toBeDisabled();
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('a wrong invite code says so', async () => {
+  render(<HomePage />);
+  await screen.findByRole('img', { name: 'Alien' });
+  failWith = ['Code not found', 404];
+  type(screen.getByLabelText('Have an invite code?'), 'abc123');
+  click(screen.getByText('Join'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Code not found');
 });

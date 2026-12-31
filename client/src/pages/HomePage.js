@@ -6,6 +6,9 @@ import ListPanel from '../features/ListPanel';
 import '../styles/HomePage.css';
 import Header from '../app/components/Header';
 import FiltersBar from '../features/movies/FiltersBar';
+import ListSearch from '../features/movies/ListSearch';
+import FirstList from '../features/FirstList';
+import useMediaQuery from '../app/hooks/useMediaQuery';
 import { useAuth } from '../app/AuthContext';
 import { ApiFetch } from '../app/utils/ApiFetch';
 
@@ -47,6 +50,7 @@ const HomePage = () => {
   const [seenToggle, setSeenToggle] = useState(null);
   const [allWheels, setAllWheels] = useState([]);
   const [lists, setLists] = useState([]);
+  const [listsLoaded, setListsLoaded] = useState(false);
   const [selectedListId, setSelectedListId] = useState(null);
   const [moviesByList, setMoviesByList] = useState({});
   useEffect(() => {
@@ -58,6 +62,7 @@ const HomePage = () => {
       .then(([wheels, lists]) => {
         setAllWheels(wheels);
         setLists(lists);
+        setListsLoaded(true);
 
         if (lists.length > 0) {
           const firstListId = lists[0].id;
@@ -119,6 +124,25 @@ const HomePage = () => {
   const refreshMovies = (listId) =>
     Promise.all([handleSelectList(listId, true), fetchLists()]);
 
+  // Opens the new list if it's the only one. Returns whether it worked.
+  const createList = async (name) => {
+    try {
+      const res = await ApiFetch('/api/lists/create', {
+        method: 'POST',
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      if (!res.ok) return false;
+
+      const list = await res.json();
+      await fetchLists();
+      if (!selectedListId) openList(list.id);
+      return true;
+    } catch (err) {
+      console.error('Error creating list:', err);
+      return false;
+    }
+  };
+
   const handleListDeleted = (deletedId) => {
     const remaining = lists.filter((list) => list.id !== deletedId);
     setLists(remaining);
@@ -142,6 +166,13 @@ const HomePage = () => {
 
   const selectedList = lists.find((list) => list.id === selectedListId);
   const isWheelDisplayView = viewType === 'wheel';
+  const isPhone = useMediaQuery('(max-width: 700px)');
+
+  // In the header on wide screens. On phones it goes below the view buttons,
+  // so they stay in the same place when the wheel opens without it.
+  const listSearch = !isWheelDisplayView && (
+    <ListSearch value={searchTitle} onChange={setSearchTitle} />
+  );
 
   const handleGenreTypeChange = (e) => {
     const genre = e.target.value;
@@ -193,14 +224,9 @@ const HomePage = () => {
 
   return (
     <div className={`main-content ${isWheelDisplayView ? 'wheel-open' : ''}`}>
-      <Header
-        showSearch={!isWheelDisplayView}
-        searchTitle={searchTitle}
-        onSearchChange={setSearchTitle}
-        onClearSearch={() => setSearchTitle('')}
-        onAddMovie={addMovieButtonClicked}
-        onLogOut={handleLogOut}
-      />
+      <Header onAddMovie={addMovieButtonClicked} onLogOut={handleLogOut}>
+        {!isPhone && listSearch}
+      </Header>
 
       <FiltersBar
         listName={selectedList?.name}
@@ -220,7 +246,9 @@ const HomePage = () => {
         genreDropdownRef={genreDropdownRef}
         seenToggle={seenToggle}
         setSeenToggle={setSeenToggle}
-      />
+      >
+        {isPhone && listSearch}
+      </FiltersBar>
 
       <div ref={popupRef}>
         {addMovieToggle && (
@@ -242,6 +270,7 @@ const HomePage = () => {
           lists={lists}
           selectedListId={selectedListId}
           onSelectList={openList}
+          onCreateList={createList}
           refreshLists={fetchLists}
           onListDeleted={handleListDeleted}
         />
@@ -257,6 +286,9 @@ const HomePage = () => {
                 onAddToList={addFromWheel}
               />
             </div>
+          )}
+          {!isWheelDisplayView && listsLoaded && lists.length === 0 && (
+            <FirstList onCreateList={createList} />
           )}
           {!isWheelDisplayView && (
             <MovieDisplay

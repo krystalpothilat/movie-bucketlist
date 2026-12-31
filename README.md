@@ -1,43 +1,41 @@
 # 🎬 Movie Bucket List
 
-Check it out here! https://movie-bucketlist.vercel.app/
+Keep lists of movies you want to watch, track what you've seen, and spin a wheel when you can't decide.
 
-A personal movie bucket list tracker built for discovering, organizing, and exploring some of the greatest films ever made.
-This project started with the Top 100 IMDb movies powered through the [OMDb API](https://www.omdbapi.com/), then expanded into a customizable collection of additional films that sparked personal interest and curiosity.
+**Try it: https://movie-bucketlist.vercel.app/**
 
 ## ✨ Features
 
-### 🎞️ Curated Movie Collection
+### 🎞️ Movie lists
 
-- Browse the Top 100 IMDb movies
-- Add additional movies that captivate your interest
-- Organized movie tracking experience
-- Movie details pulled dynamically from the OMDb API
-- Editing and management controls are gated to authorized users (project owner/admin access)
+- Make as many lists as you like, such as Horror or Date night
+- Search for any movie and add it with its poster, year and genres
+- Mark movies as seen, rate them and keep notes. Seen movies get a gold glitter frame
+- Sort by title or your rating, and filter by genre or seen
+- Invite someone to view a list with a code
 
-### 🎡 Wheel Picker
+### 🎡 Wheel
 
-- Interactive wheel picker for choosing what movie to watch next
-- Helps eliminate decision fatigue
-- Fun randomized movie selection experience
+- Put movies from your lists on a wheel, or type in anything
+- Fill it with random movies you haven't seen
+- Spin it and see the winner's poster
+- Save wheels to use again
 
 ## 🧠 Why I Built This
 
-I wanted a personal movie tracker that felt more interactive and visually engaging than a standard list.
-
-The goal was to combine:
-
-- movie discovery
-- bucket list tracking
-- randomized selection
-- and a polished responsive UI
-
-into a single experience built around films I genuinely want to watch.
+I wanted a personal movie tracker that felt more interactive and visual than a standard list, built around films I genuinely want to watch.
 
 ## 🛠 Tech Stack
 
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript)
-![React Router](https://img.shields.io/badge/React_Router-CA4245?style=for-the-badge&logo=react-router)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3)
-![OMDb API](https://img.shields.io/badge/API-OMDb-red?style=for-the-badge)
+- **Frontend:** React, React Router
+- **Backend:** Node.js, Express, Passport (email and Google login)
+- **Database:** PostgreSQL on Supabase, with Prisma
+- **Movie data:** [TMDB](https://www.themoviedb.org/)
+- **Hosting:** Vercel
+
+## 📚 More
+
+- [Roadmap](docs/roadmap.md)
+- How each part works: [docs/features](docs/features)
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.

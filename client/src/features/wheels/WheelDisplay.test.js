@@ -118,7 +118,7 @@ test('asks before dropping unsaved changes', () => {
   expect(slices()).toEqual(['Alien', 'Scream']);
 
   fireEvent.click(tab('New wheel'));
-  fireEvent.click(screen.getByText('Discard changes'));
+  fireEvent.click(screen.getByText('Leave wheel'));
   expect(slices()).toEqual([]);
   expect(screen.getByLabelText('Wheel name')).toHaveValue('');
 });
@@ -214,7 +214,7 @@ const typeOnWheel = (text) => {
   });
 };
 
-test('puts typed text on the wheel, saves it, and swaps in the added movie', async () => {
+test('typed text goes on the wheel but is not saved, until it is added as a movie', async () => {
   let added;
   const onAddToList = jest.fn((title, onAdded) => {
     added = onAdded;
@@ -227,10 +227,13 @@ test('puts typed text on the wheel, saves it, and swaps in the added movie', asy
 
   fireEvent.click(screen.getByText('Save'));
   expect(await screen.findByText('Saved')).toBeDisabled();
-  expect(requests[0].data.movies).toEqual([
-    { movieId: 'm1', color: 0 },
-    { title: 'Doomsday', color: 1 },
-  ]);
+  expect(requests[0].data.movies).toEqual([{ movieId: 'm1', color: 0 }]);
+
+  // Still on the wheel, and leaving says it will be gone
+  expect(slices()).toEqual(['Alien', 'Doomsday']);
+  fireEvent.click(tab('New wheel'));
+  expect(screen.getByRole('alert')).toHaveTextContent('aren’t saved');
+  fireEvent.click(screen.getByText('Keep editing'));
 
   expect(screen.getAllByText('Add to list')).toHaveLength(1);
   fireEvent.click(screen.getByText('Add to list'));
@@ -273,7 +276,7 @@ test('stops clearly inside the winning slice, and only animates a spin', () => {
   }
 
   fireEvent.click(tab('New wheel'));
-  fireEvent.click(screen.getByText('Discard changes'));
+  fireEvent.click(screen.getByText('Leave wheel'));
   expect(wheel).not.toHaveClass('spinning');
   jest.useRealTimers();
 });

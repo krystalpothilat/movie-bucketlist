@@ -2,7 +2,21 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext';
 import '../styles/LoginPage.css';
+import '../styles/WheelDisplay.css';
+import Wheel from '../features/wheels/Wheel';
+import { createTypedMovie } from '../features/wheels/typedMovie';
 import { ApiFetch } from '../app/utils/ApiFetch';
+
+const WHEEL_MOVIES = [
+  'Jaws',
+  'Clueless',
+  'Psycho',
+  'Titanic',
+  'Scream',
+  'Rocky',
+  'Grease',
+  'Alien',
+].map(createTypedMovie);
 
 const LoginPage = () => {
   const { setUser } = useAuth();
@@ -13,15 +27,19 @@ const LoginPage = () => {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isPending, setIsPending] = useState(false);
 
-  const handlePasswordAuth = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (!email || !password) {
-      setError('Please enter email and password');
+      setError('Enter your email and password.');
       return;
     }
 
     const endpoint = isRegister ? '/api/auth/register' : '/api/auth/login';
 
+    setIsPending(true);
+    setError('');
     try {
       const res = await ApiFetch(endpoint, {
         method: 'POST',
@@ -34,94 +52,103 @@ const LoginPage = () => {
         localStorage.setItem('token', data.token);
         setUser(data.user);
         navigate('/');
-      } else {
-        setError(data.message || 'Something went wrong');
+        return;
       }
+      setError(data.message || 'Something went wrong. Try again.');
     } catch (err) {
-      setError('Server error. Please try again.');
+      setError('Could not reach the server. Try again.');
     }
+    setIsPending(false);
   };
 
   const handleGoogle = () => {
     window.location.href = `${process.env.REACT_APP_BACKEND_API}/api/auth/google`;
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') handlePasswordAuth();
+  const switchMode = () => {
+    setIsRegister((prev) => !prev);
+    setError('');
   };
 
+  const submitLabel = isRegister ? 'Create account' : 'Sign in';
+  const pendingLabel = isRegister ? 'Creating account...' : 'Signing in...';
+
   return (
-    <div className="admin-page">
-      <div className="admin-card">
-        <h1 className="admin-title">
-          {isRegister ? 'Create account' : 'Sign in'}
-        </h1>
+    <main className="login-page">
+      <div className="login-panel">
+        <h1 className="login-title">Movie Bucket List</h1>
+        <p className="login-intro">
+          Keep lists of movies to watch. Can’t decide? Spin the wheel.
+        </p>
 
-        <div className="admin-form">
-          <button onClick={handleGoogle} id="google-login-button">
-            <img
-              src="https://developers.google.com/identity/images/g-logo.png"
-              alt="Google"
-              style={{ width: '18px', height: '18px', marginRight: '8px' }}
-            />
-            Continue with Google
-          </button>
+        <button className="login-google" onClick={handleGoogle}>
+          <img
+            src="https://developers.google.com/identity/images/g-logo.png"
+            alt=""
+            width="18"
+            height="18"
+          />
+          Continue with Google
+        </button>
 
-          <div className="divider">or</div>
+        <p className="login-or">or use your email</p>
 
+        <form className="login-form" onSubmit={handleSubmit} noValidate>
           {isRegister && (
-            <label className="admin-label">
+            <label>
               Name
               <input
-                className="admin-input"
                 type="text"
+                autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
           )}
 
-          <label className="admin-label">
+          <label>
             Email
             <input
-              className="admin-input"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
 
-          <label className="admin-label">
+          <label>
             Password
             <input
-              className="admin-input"
               type="password"
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handleKeyDown}
             />
           </label>
 
-          <button onClick={handlePasswordAuth} id="login-button">
-            {isRegister ? 'Create account' : 'Sign in'}
+          {error && (
+            <p className="login-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button className="button-primary" disabled={isPending}>
+            {isPending ? pendingLabel : submitLabel}
           </button>
+        </form>
 
-          {error && <p className="login-status">{error}</p>}
-
-          <p
-            className="toggle-auth"
-            onClick={() => {
-              setIsRegister((p) => !p);
-              setError('');
-            }}
-          >
-            {isRegister
-              ? 'Already have an account? Sign in'
-              : "Don't have an account? Register"}
-          </p>
-        </div>
+        <p className="login-switch">
+          {isRegister ? 'Already have an account?' : 'New here?'}{' '}
+          <button className="button-quiet" onClick={switchMode}>
+            {isRegister ? 'Sign in' : 'Create an account'}
+          </button>
+        </p>
       </div>
-    </div>
+
+      <div className="login-wheel" aria-hidden="true">
+        <Wheel movies={WHEEL_MOVIES} rotation={0} />
+      </div>
+    </main>
   );
 };
 

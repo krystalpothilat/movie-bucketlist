@@ -5,6 +5,7 @@
 - The user who creates a list owns it and is added as an `admin` member.
 - Only the owner can rename a list.
 - When the owner deletes a list, it is gone for everyone. When a member deletes it, they only leave it.
+- People without a list see "Make your first list" (`client/src/features/FirstList.js`).
 - If the open list is deleted, the app opens the next one. If there was no open list, a newly created one opens.
 
 ## Sharing

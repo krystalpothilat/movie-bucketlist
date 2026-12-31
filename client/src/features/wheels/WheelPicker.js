@@ -112,6 +112,12 @@ const WheelPicker = ({
               </li>
             ))}
           </ul>
+          {wheelMovies.some((movie) => movie.isTyped) && (
+            <p className="wheel-typed-note">
+              Movies you type in aren’t saved with the wheel. Add them to your
+              list to keep them.
+            </p>
+          )}
           {wheelMovies.length > 0 ? (
             <button className="button-quiet wheel-clear" onClick={onClear}>
               Clear all

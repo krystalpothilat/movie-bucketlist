@@ -1,146 +1,136 @@
-.admin-page {
+.login-page {
+  display: flex;
+  align-items: center;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-color: var(--page);
+}
+
+.login-panel {
+  flex-shrink: 0;
+  width: 360px;
+  margin-left: max(40px, 9vw);
+  padding: 32px 0;
+}
+
+.login-title {
+  margin: 0;
+  color: var(--gold);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 52px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+.login-intro {
+  margin: 10px 0 28px;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.login-google {
   display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  background-color: #1a1a1a;
-  font-family: 'Barlow', sans-serif;
-}
-
-.admin-card {
-  width: 320px;
-  background-color: #2a2a2a;
-  border: 1px solid #444;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.05);
-}
-
-.admin-title {
-  text-align: center;
-  color: #ffd700;
-  font-size: 20px;
-  font-weight: 600;
-  margin-bottom: 18px;
-  letter-spacing: 0.05em;
-}
-
-.admin-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.admin-label {
-  display: flex;
-  flex-direction: column;
-  font-size: 13px;
-  color: #e0e0e0;
-  gap: 6px;
-}
-
-.admin-input {
-  height: 38px;
-  background-color: #1a1a1a;
-  border: 1px solid #444;
-  border-radius: 6px;
-  color: #e0e0e0;
-  padding: 0 10px;
-  font-family: 'Barlow', sans-serif;
-  transition: border-color 0.2s;
-}
-
-.admin-input:focus {
-  outline: none;
-  border-color: #ffd700;
-  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.15);
-}
-
-#login-button {
-  margin-top: 8px;
-  height: 38px;
-  background-color: #ffd700;
-  color: #1a1a1a;
-  border: none;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-#login-button:hover {
-  background-color: #e6c200;
-}
-
-.login-status {
-  margin-top: 10px;
-  font-size: 12px;
-  color: #ff6b6b;
-  text-align: center;
-}
-
-.password-wrapper {
-  display: flex;
-  align-items: center;
-  position: relative;
+  gap: 10px;
   width: 100%;
-}
-
-.password-wrapper input {
-  flex: 1;
-  padding-right: 40px;
-}
-
-.eye-button {
-  position: absolute;
-  right: 5px;
+  min-height: 46px;
+  border: 1px solid var(--text-dim);
+  border-radius: 3px;
   background: none;
-  border: none;
-  cursor: pointer;
-  opacity: 0.7;
-  height: 38px;
-  border-radius: 6px;
-  color: #e0e0e0;
-  padding: 0 10px;
+  color: var(--text);
+  font-size: 16px;
 }
 
-.eye-button:hover {
-  opacity: 1;
+.login-google:hover {
+  border-color: var(--text);
 }
 
-.toggle-auth {
-  color: var(--color-text-secondary, #666);
-  cursor: pointer;
-  font-size: 14px;
-  margin-top: 12px;
+.login-or {
+  margin: 20px 0 14px;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.login-form input {
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background-color: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.login-form .button-primary {
+  min-height: 46px;
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+.login-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 3px;
+  background-color: var(--raised);
+}
+
+.login-switch {
+  margin: 18px 0 0;
+  color: var(--text-dim);
+}
+
+.login-switch .button-quiet {
   text-decoration: underline;
 }
 
-.login-status {
-  color: #cc0000;
-  font-size: 13px;
-  margin-top: 8px;
-}
-
-#google-login-button {
+/* Pulled right, so the wheel doesn't crowd the form */
+.login-wheel {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 10px 16px;
-  background: #fff;
-  color: #3c4043;
-  border: 1px solid #dadce0;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    box-shadow 0.2s;
+  flex: 1;
+  height: 100vh;
+  height: 100dvh;
+  margin-right: -14vw;
+  padding: 24px 0;
 }
 
-#google-login-button:hover {
-  background: #f8f9fa;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+.login-wheel .wheel-stage {
+  width: min(100cqh, 900px);
+  flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    justify-content: center;
+  }
+
+  .login-panel {
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+    padding: 32px 20px;
+  }
+
+  .login-title {
+    font-size: 44px;
+  }
+
+  .login-wheel {
+    display: none;
+  }
 }

@@ -313,6 +313,12 @@
   outline-offset: -2px;
 }
 
+.wheel-typed-note {
+  margin: 0 6px;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
 .wheel-clear {
   flex-shrink: 0;
   align-self: flex-start;

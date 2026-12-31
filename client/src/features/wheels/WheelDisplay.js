@@ -3,7 +3,6 @@ import '../../styles/WheelDisplay.css';
 import Wheel from './Wheel';
 import Confetti from './Confetti';
 import { getColorIndex } from './wheelColors';
-import { createTypedMovie } from './typedMovie';
 import WheelPicker from './WheelPicker';
 import ToastMessage from '../../app/components/ToastMessage';
 import { ApiFetch } from '../../app/utils/ApiFetch';
@@ -15,17 +14,24 @@ const NEW_WHEEL = { id: null, name: '', movies: [] };
 const toWheel = ({ id, name, movies }) => ({
   id,
   name,
-  movies: (movies || []).map(({ movieId, title, movie }) =>
-    movieId
-      ? { movieId, title: movie?.title || '', image: movie?.poster || '' }
-      : createTypedMovie(title || '')
-  ),
+  movies: (movies || []).map(({ movieId, movie }) => ({
+    movieId,
+    title: movie?.title || '',
+    image: movie?.poster || '',
+  })),
 });
+
+// Typed movies are only for the moment, so they are never saved
+const getSavableMovies = (wheel) => wheel.movies.filter((m) => !m.isTyped);
 
 const isSameWheel = (a, b) =>
   a.name === b.name &&
-  a.movies.map((m) => m.movieId).join() ===
-    b.movies.map((m) => m.movieId).join();
+  getSavableMovies(a)
+    .map((m) => m.movieId)
+    .join() ===
+    getSavableMovies(b)
+      .map((m) => m.movieId)
+      .join();
 
 // How far to turn so the pointer, at the top, ends up on the given slice.
 // Stays off the slice's edges, so it never stops on a line between two movies.
@@ -64,7 +70,9 @@ const WheelDisplay = ({
   const savedVersion =
     savedWheels.find((saved) => saved.id === wheel.id) || NEW_WHEEL;
   const hasChanges = !isSameWheel(wheel, savedVersion);
-  const canSave = hasChanges && wheel.movies.length > 0 && !pendingAction;
+  const savableMovies = getSavableMovies(wheel);
+  const hasTyped = savableMovies.length < wheel.movies.length;
+  const canSave = hasChanges && savableMovies.length > 0 && !pendingAction;
 
   const showToast = (type) => setToastAction({ type });
 
@@ -141,7 +149,7 @@ const WheelDisplay = ({
   };
 
   const requestOpen = (nextWheel) => {
-    if (hasChanges) setConfirming(nextWheel);
+    if (hasChanges || hasTyped) setConfirming(nextWheel);
     else openWheel(nextWheel);
   };
 
@@ -180,11 +188,9 @@ const WheelDisplay = ({
         method: 'POST',
         body: JSON.stringify({
           name: wheel.name,
-          movies: wheel.movies.map((movie, i) => ({
-            ...(movie.isTyped
-              ? { title: movie.title }
-              : { movieId: movie.movieId }),
-            color: getColorIndex(i, wheel.movies.length),
+          movies: savableMovies.map((movie, i) => ({
+            movieId: movie.movieId,
+            color: getColorIndex(i, savableMovies.length),
           })),
         }),
       });
@@ -236,6 +242,15 @@ const WheelDisplay = ({
     } finally {
       setPendingAction(null);
     }
+  };
+
+  const getConfirmText = () => {
+    if (confirming === 'delete') {
+      return 'Delete this wheel? Your movies stay in your lists.';
+    }
+    return hasChanges
+      ? 'This wheel has changes you haven’t saved.'
+      : 'The movies you typed in aren’t saved, so they’ll be gone.';
   };
 
   const getStatus = () => {
@@ -305,11 +320,7 @@ const WheelDisplay = ({
 
       {confirming && !pendingAction && (
         <div className="wheel-confirm" role="alert">
-          <p>
-            {confirming === 'delete'
-              ? 'Delete this wheel? Your movies stay in your lists.'
-              : 'This wheel has changes you haven’t saved.'}
-          </p>
+          <p>{getConfirmText()}</p>
           <button
             className="button-primary"
             onClick={
@@ -318,7 +329,7 @@ const WheelDisplay = ({
                 : () => openWheel(confirming)
             }
           >
-            {confirming === 'delete' ? 'Delete wheel' : 'Discard changes'}
+            {confirming === 'delete' ? 'Delete wheel' : 'Leave wheel'}
           </button>
           <button className="button-quiet" onClick={() => setConfirming(null)}>
             {confirming === 'delete' ? 'Keep it' : 'Keep editing'}

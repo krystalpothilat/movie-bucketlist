@@ -3,3 +3,8 @@ body {
   overflow-x: hidden;
   overscroll-behavior: none; /* no bounce at the top and bottom */
 }
+
+/* Pages with and without a scroll bar line up. The body is what scrolls. */
+body {
+  scrollbar-gutter: stable;
+}

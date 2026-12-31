@@ -2,11 +2,16 @@ import React, { useState, useEffect } from 'react';
 import '../styles/ListPanel.css';
 import { ApiFetch } from '../app/utils/ApiFetch';
 
+// 4xx responses carry a message meant for the user; 5xx ones do not
+const getErrorMessage = async (response, fallback) =>
+  response.status < 500 ? (await response.text()) || fallback : fallback;
+
 export default function ListPanel({
   isOpen,
   lists,
   selectedListId,
   onSelectList,
+  onCreateList,
   refreshLists,
   onListDeleted,
 }) {
@@ -17,43 +22,52 @@ export default function ListPanel({
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [shareListId, setShareListId] = useState(null);
   const [shareCode, setShareCode] = useState('');
+  const [codeCopied, setCodeCopied] = useState(false);
   const [listMembers, setListMembers] = useState([]);
-  const [showMembers, setShowMembers] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joiningList, setJoiningList] = useState(false);
+  const [error, setError] = useState(null); // { place, text }
+
+  const showError = (place, text) => setError({ place, text });
+  const errorFor = (place) =>
+    error?.place === place && (
+      <p className="list-panel-error" role="alert">
+        {error.text}
+      </p>
+    );
 
   // Panel is opened -> make sure the sidebar list is fresh
   useEffect(() => {
     if (isOpen) refreshLists?.();
   }, [isOpen, refreshLists]);
 
-  const createList = async () => {
+  const stopCreating = () => {
+    setCreating(false);
+    setNewListName('');
+    setError(null);
+  };
+
+  const createList = async (event) => {
+    event.preventDefault();
     if (!newListName.trim()) return;
-    try {
-      const res = await ApiFetch('/api/lists/create', {
-        method: 'POST',
-        body: JSON.stringify({ name: newListName.trim() }),
-      });
-      if (res.ok) {
-        setNewListName('');
-        setCreating(false);
-        refreshLists?.();
-        if (!selectedListId) {
-          const list = await res.json();
-          onSelectList(list.id);
-        }
-      }
-    } catch (err) {
-      console.error('Error creating list:', err);
-    }
+    if (await onCreateList(newListName)) stopCreating();
+    else showError('create', 'Could not create the list. Try again.');
   };
 
   const startEdit = (list) => {
     setEditingId(list.id);
     setEditingName(list.name);
+    setError(null);
   };
 
-  const finishEdit = async () => {
+  const stopEditing = () => {
+    setEditingId(null);
+    setEditingName('');
+    setError(null);
+  };
+
+  const finishEdit = async (event) => {
+    event.preventDefault();
     if (!editingName.trim()) return;
     try {
       const res = await ApiFetch(`/api/lists/${editingId}`, {
@@ -61,20 +75,15 @@ export default function ListPanel({
         body: JSON.stringify({ name: editingName.trim() }),
       });
       if (!res.ok) {
-        const text = await res.text();
-        console.error(`Error ${res.status}: ${text}`);
+        showError('edit', await getErrorMessage(res, 'Could not rename it.'));
         return;
       }
-      setEditingId(null);
-      setEditingName('');
+      stopEditing();
       refreshLists?.();
     } catch (err) {
       console.error('Error updating list:', err);
+      showError('edit', 'Could not rename it. Try again.');
     }
-  };
-
-  const openDeleteConfirm = (listId) => {
-    setDeleteConfirmId(listId);
   };
 
   const confirmDelete = async () => {
@@ -83,28 +92,25 @@ export default function ListPanel({
         method: 'DELETE',
       });
       if (!res.ok) {
-        const text = await res.text();
-        console.error(`Error ${res.status}: ${text}`);
+        showError('delete', await getErrorMessage(res, 'Could not delete it.'));
         return;
       }
 
-      setEditingId(null);
-      setEditingName('');
+      stopEditing();
       setDeleteConfirmId(null);
       onListDeleted?.(deleteConfirmId);
     } catch (err) {
       console.error('Error deleting list:', err);
+      showError('delete', 'Could not delete it. Try again.');
     }
-  };
-
-  const cancelDelete = () => {
-    setDeleteConfirmId(null);
   };
 
   const openShare = async (list) => {
     setShareListId(list.id);
-    setShowMembers(false);
     setShareCode('');
+    setCodeCopied(false);
+    setListMembers([]);
+    setError(null);
 
     // joinCode is stored hashed, so we can't redisplay an old one —
     // always generate a fresh code when Share is opened
@@ -116,13 +122,22 @@ export default function ListPanel({
         const data = await res.json();
         setShareCode(data.joinCode);
       } else {
-        console.error('Error generating code:', await res.text());
+        showError(
+          'share',
+          await getErrorMessage(res, 'Could not make a code. Try again.')
+        );
       }
     } catch (err) {
       console.error('Error generating code:', err);
+      showError('share', 'Could not make a code. Try again.');
     }
 
     await fetchMembers(list.id);
+  };
+
+  const closeShare = () => {
+    setShareListId(null);
+    setError(null);
   };
 
   const fetchMembers = async (listId) => {
@@ -137,207 +152,178 @@ export default function ListPanel({
     }
   };
 
-  // Shared join logic used by BOTH the top bar and the popup —
-  // joins by code, refreshes the sidebar, selects the new list, and
-  // pulls its movies into moviesByList via onSelectList(id, true).
-  const performJoin = async (code) => {
-    const res = await ApiFetch('/api/lists/join-by-code', {
-      method: 'POST',
-      body: JSON.stringify({ joinCode: code.trim() }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      console.error(`Error ${res.status}: ${text}`);
-      return false;
-    }
-
-    const data = await res.json();
-    console.log('Joined list:', data.listName);
-
-    await refreshLists?.();
-    await onSelectList?.(data.listId, true);
-
-    return true;
-  };
-
-  const joinListByCode = async () => {
+  const joinListByCode = async (event) => {
+    event.preventDefault();
     if (!joinCode.trim()) return;
     setJoiningList(true);
+    setError(null);
     try {
-      const success = await performJoin(joinCode);
-      if (success) setJoinCode('');
+      const res = await ApiFetch('/api/lists/join-by-code', {
+        method: 'POST',
+        body: JSON.stringify({ joinCode: joinCode.trim() }),
+      });
+      if (!res.ok) {
+        showError('join', await getErrorMessage(res, 'Could not join.'));
+        return;
+      }
+
+      const { listId } = await res.json();
+      setJoinCode('');
+      await refreshLists?.();
+      await onSelectList?.(listId, true);
     } catch (err) {
       console.error('Error joining list:', err);
+      showError('join', 'Could not join. Try again.');
     } finally {
       setJoiningList(false);
     }
   };
 
   return (
-    <div className={`list-panel ${isOpen ? 'open' : ''}`}>
-      <div className="list-panel-header">
-        <span className="list-panel-title">My Lists</span>
-      </div>
-
-      <div className="list-panel-join-section">
-        <input
-          className="list-panel-join-input"
-          type="text"
-          placeholder="Join by code..."
-          value={joinCode}
-          onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-          onKeyDown={(e) => e.key === 'Enter' && joinListByCode()}
-        />
-        <button
-          className="list-panel-join-btn"
-          onClick={joinListByCode}
-          disabled={joiningList || !joinCode.trim()}
-        >
-          {joiningList ? 'Joining...' : 'Join'}
-        </button>
-      </div>
-
-      <div className="list-panel-body">
+    <aside
+      className={`list-panel ${isOpen ? 'open' : ''}`}
+      aria-label="My lists"
+    >
+      <ul className="list-panel-lists">
         {lists.map((list) => (
-          <div
+          <li
             key={list.id}
             className={`list-panel-item ${selectedListId === list.id ? 'active' : ''}`}
-            onClick={() => !editingId && onSelectList(list.id)}
           >
             {editingId === list.id ? (
-              <div className="list-panel-item-edit-mode">
+              <form className="list-panel-edit" onSubmit={finishEdit}>
                 <input
-                  className="list-panel-item-edit-input"
                   type="text"
+                  aria-label="List name"
                   value={editingName}
                   onChange={(e) => setEditingName(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && finishEdit()}
                   autoFocus
-                  onClick={(e) => e.stopPropagation()}
                 />
-                <div className="list-panel-item-edit-actions">
+                <div className="list-panel-actions">
+                  <button className="button-primary">Save</button>
                   <button
-                    className="list-panel-item-done-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      finishEdit();
-                    }}
+                    type="button"
+                    className="button-quiet"
+                    onClick={stopEditing}
                   >
-                    Done
+                    Cancel
                   </button>
                   <button
-                    className="list-panel-item-delete-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openDeleteConfirm(editingId);
-                    }}
+                    type="button"
+                    className="button-quiet list-panel-delete"
+                    onClick={() => setDeleteConfirmId(list.id)}
                   >
                     Delete
                   </button>
                 </div>
-              </div>
+                {errorFor('edit')}
+              </form>
             ) : (
               <>
-                <div className="list-panel-item-header">
-                  <div>
-                    <span className="list-panel-item-name">{list.name}</span>
-                    <span className="list-panel-item-count">
-                      {list._count?.movies ?? 0} movies
-                    </span>
-                  </div>
-                  <div className="list-panel-item-icon-actions">
-                    <button
-                      className="list-panel-item-share"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openShare(list);
-                      }}
-                      title="Share"
-                    >
-                      ⇪
-                    </button>
-                    <button
-                      className="list-panel-item-edit"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startEdit(list);
-                      }}
-                      title="Edit"
-                    >
-                      ✎
-                    </button>
-                  </div>
-                </div>
+                <button
+                  className="list-panel-open"
+                  aria-current={selectedListId === list.id}
+                  onClick={() => onSelectList(list.id)}
+                >
+                  <span className="list-panel-item-name">{list.name}</span>
+                  <span className="list-panel-item-count">
+                    {list._count?.movies ?? 0} movies
+                  </span>
+                </button>
+                <button
+                  className="button-quiet"
+                  aria-label={`Share ${list.name}`}
+                  onClick={() => openShare(list)}
+                >
+                  Share
+                </button>
+                <button
+                  className="button-quiet"
+                  aria-label={`Edit ${list.name}`}
+                  onClick={() => startEdit(list)}
+                >
+                  Edit
+                </button>
               </>
             )}
-          </div>
+          </li>
         ))}
+      </ul>
 
-        {!creating && (
-          <button
-            className="list-panel-new-btn"
-            onClick={() => setCreating(true)}
-          >
-            + New List
-          </button>
-        )}
-
-        {lists.length === 0 && !creating && (
-          <p className="list-panel-empty">No lists yet.</p>
-        )}
-
-        {creating && (
-          <div className="list-panel-create-form">
-            <input
-              className="list-panel-input"
-              type="text"
-              placeholder="List name..."
-              value={newListName}
-              onChange={(e) => setNewListName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && createList()}
-              autoFocus
-            />
-            <div className="list-panel-create-actions">
-              <button className="list-panel-btn-primary" onClick={createList}>
-                Create
-              </button>
-              <button
-                className="list-panel-btn-ghost"
-                onClick={() => {
-                  setCreating(false);
-                  setNewListName('');
-                }}
-              >
-                Cancel
-              </button>
-            </div>
+      {creating ? (
+        <form className="list-panel-edit" onSubmit={createList}>
+          <input
+            type="text"
+            placeholder="List name"
+            aria-label="New list name"
+            value={newListName}
+            onChange={(e) => setNewListName(e.target.value)}
+            autoFocus
+          />
+          <div className="list-panel-actions">
+            <button className="button-primary">Create</button>
+            <button
+              type="button"
+              className="button-quiet"
+              onClick={stopCreating}
+            >
+              Cancel
+            </button>
           </div>
-        )}
-      </div>
+          {errorFor('create')}
+        </form>
+      ) : (
+        <button
+          className="button-quiet list-panel-new"
+          onClick={() => setCreating(true)}
+        >
+          New list
+        </button>
+      )}
 
-      <div className="list-panel-footer"></div>
+      <form className="list-panel-join" onSubmit={joinListByCode}>
+        <label htmlFor="join-code">Have an invite code?</label>
+        <div className="list-panel-actions">
+          <input
+            id="join-code"
+            type="text"
+            autoComplete="off"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+          />
+          <button
+            className="button-primary"
+            disabled={joiningList || !joinCode.trim()}
+          >
+            {joiningList ? 'Joining...' : 'Join'}
+          </button>
+        </div>
+        {errorFor('join')}
+      </form>
 
       {deleteConfirmId && (
-        <div className="list-panel-delete-confirm-overlay">
-          <div className="list-panel-delete-confirm">
-            <div className="list-panel-confirm-header">Delete List</div>
-            <div className="list-panel-confirm-body">
-              Are you sure you want to delete this list? This action cannot be
-              undone.
-            </div>
-            <div className="list-panel-confirm-actions">
-              <button
-                className="list-panel-confirm-delete-btn"
-                onClick={confirmDelete}
-              >
-                Confirm
+        <div className="list-dialog-backdrop">
+          <div
+            className="list-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete list"
+          >
+            <h2>Delete this list?</h2>
+            <p>
+              If you made this list, it’s deleted for everyone in it. If someone
+              shared it with you, you just leave it. You can’t undo this.
+            </p>
+            {errorFor('delete')}
+            <div className="list-panel-actions">
+              <button className="button-primary" onClick={confirmDelete}>
+                Delete list
               </button>
               <button
-                className="list-panel-confirm-cancel-btn"
-                onClick={cancelDelete}
+                className="button-quiet"
+                onClick={() => setDeleteConfirmId(null)}
               >
-                Cancel
+                Keep it
               </button>
             </div>
           </div>
@@ -345,77 +331,55 @@ export default function ListPanel({
       )}
 
       {shareListId && (
-        <div className="list-panel-share-overlay">
-          <div className="list-panel-share-modal">
-            <div className="list-panel-share-header">
-              Share List
-              <button
-                className="list-panel-share-close"
-                onClick={() => {
-                  setShareListId(null);
-                  setShareCode('');
-                  setListMembers([]);
-                  setShowMembers(false);
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="list-panel-share-body">
-              <div className="list-panel-share-code-section">
-                <span className="list-panel-share-label">Invite Code:</span>
-                <div className="list-panel-code-display">
-                  <span className="list-panel-code-value">{shareCode}</span>
+        <div className="list-dialog-backdrop">
+          <div
+            className="list-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share list"
+          >
+            <h2>Share this list</h2>
+            {errorFor('share') || (
+              <>
+                <p>
+                  Send this code to a friend. They enter it under My lists. It
+                  replaces any code you made before.
+                </p>
+                <div className="list-panel-actions">
+                  <span className="list-share-code">{shareCode}</span>
                   <button
-                    className="list-panel-code-copy"
+                    className="button-primary"
+                    disabled={!shareCode}
                     onClick={() => {
                       navigator.clipboard.writeText(shareCode);
-                      console.log('Code copied:', shareCode);
+                      setCodeCopied(true);
                     }}
                   >
-                    Copy
+                    {codeCopied ? 'Copied' : 'Copy'}
                   </button>
                 </div>
-              </div>
+              </>
+            )}
 
-              <div className="list-panel-members-section">
-                <button
-                  className="list-panel-members-toggle"
-                  onClick={() => setShowMembers(!showMembers)}
-                >
-                  <span>{showMembers ? '▼' : '▶'}</span>
-                  <span>Members ({listMembers.length})</span>
-                </button>
-
-                {showMembers && (
-                  <div className="list-panel-members-list">
-                    {listMembers.map((member) => (
-                      <div key={member.id} className="list-panel-member-item">
-                        <div className="list-panel-member-info">
-                          <span className="list-panel-member-name">
-                            {member.user.name || member.user.email}
-                          </span>
-                          <span className="list-panel-member-email">
-                            {member.user.email}
-                          </span>
-                        </div>
-                        <div className="list-panel-member-role">
-                          <span
-                            className={`list-panel-role-badge role-${member.role}`}
-                          >
-                            {member.role}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            {listMembers.length > 0 && (
+              <>
+                <h3>In this list</h3>
+                <ul className="list-members">
+                  {listMembers.map((member) => (
+                    <li key={member.id}>
+                      <span>{member.user.name || member.user.email}</span>
+                      <span className="list-member-role">{member.role}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <button className="button-quiet" onClick={closeShare}>
+              Close
+            </button>
           </div>
         </div>
       )}
-    </div>
+    </aside>
   );
 }

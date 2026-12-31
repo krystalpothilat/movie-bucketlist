@@ -10,7 +10,7 @@ A wall of posters on dark gray. The gold glitter frame means one thing: the movi
 - Text is in sentence case and at least 14px. Inputs are 16px on phones, because iPhones zoom in on smaller ones.
 - Corners are 2-4px, like printed posters.
 - Phones show 3 posters per row. The layout changes at 700px.
-- Movies and Wheel stay at the far right in both views, with the filters to their left.
+- Movies and Wheel stay at the far right in both views, with the filters to their left. On phones the search box and filters go below them.
 
 ## Colors
 
@@ -31,7 +31,3 @@ The wheel's slice and confetti colors are in `client/src/features/wheels/wheelCo
 ## Fonts
 
 Bebas Neue for the site title and missing posters. Barlow for everything else.
-
-## Not redesigned yet
-
-The layouts of the login page and list panel.

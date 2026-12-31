@@ -7,7 +7,7 @@ Pick a random movie from a wheel of chosen movies.
 1. Saved wheels are in a row at the top. The first one opens by default. "New wheel" starts an empty one.
 2. The name is next to Save and Delete. Save is only active when there are changes and at least one movie. Delete asks first.
 3. The movies have two tabs. "On the wheel" lists only what is on the wheel, including movies from other lists, with a button to remove each one. "All movies" is the open list, with search. On phones they open over the wheel.
-4. Text that is not in the list can go on the wheel too. "Add to list" next to it opens the Add movie popup with that text searched. Once the movie is added, it replaces the text on the wheel.
+4. Text that is not in the list can go on the wheel too. "Add to list" next to it opens the Add movie popup with that text searched. Once the movie is added, it replaces the text on the wheel. Typed text is only for the moment: it is never saved, and leaving the wheel asks first.
 5. Quick fill adds random unseen movies until the wheel has 12, because more than that is hard to read.
 6. After a spin, the winner's poster shows on the wheel with its title below. Confetti bursts around the title, unless the device is set to reduce motion. It can be taken off the wheel before spinning again.
 7. Reset puts back every movie removed since the wheel was opened or last saved, where it was before. It only shows when there is something to put back.
@@ -25,7 +25,7 @@ Changing the movies during a spin cancels the spin. Opening another wheel with u
 | Update a wheel   | `POST /api/wheels/update-wheel/:id`   |
 | Delete a wheel   | `DELETE /api/wheels/delete-wheel/:id` |
 
-Save and update send `{ name, movies: [{ movieId, color }] }`, or `{ title, color }` for typed text, which is stored in `WheelMovie.title`. Entries with neither are ignored. Update replaces all the wheel's movies in one transaction.
+Save and update send `{ name, movies: [{ movieId, color }] }`. Entries without a `movieId` are ignored. Update replaces all the wheel's movies in one transaction.
 
 ## Known limit
 
