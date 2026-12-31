@@ -2,8 +2,8 @@ name: Keep Supabase Awake
 
 on:
   schedule:
-    # Every 3 days at 8:00 UTC
-    - cron: '0 8 */3 * *'
+    # Every 6 hours, off the hour because GitHub is busiest then
+    - cron: '17 */6 * * *'
 
   workflow_dispatch:
 
@@ -14,6 +14,6 @@ jobs:
     steps:
       - name: Ping backend
         run: |
-          curl \
+          curl --fail --show-error --silent --max-time 30 --retry 3 \
             -H "x-api-key: ${{ secrets.KEEP_ALIVE_SECRET }}" \
             https://movie-bucketlist-server.vercel.app/maintenance/keepalive

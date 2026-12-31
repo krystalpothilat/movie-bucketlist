@@ -8,7 +8,8 @@ router.get('/keepalive', async (req, res) => {
   }
 
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    // Read a real table so it counts as database activity
+    await prisma.movie.findFirst({ select: { id: true } });
 
     res.status(200).json({
       status: 'awake',
