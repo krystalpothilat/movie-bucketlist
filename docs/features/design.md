@@ -10,6 +10,7 @@ A wall of posters on dark gray. The gold glitter frame means one thing: the movi
 - Text is in sentence case and at least 14px. Inputs are 16px on phones, because iPhones zoom in on smaller ones.
 - Corners are 2-4px, like printed posters.
 - Phones show 3 posters per row. The layout changes at 700px.
+- Movies and Wheel stay at the far right in both views, with the filters to their left.
 
 ## Colors
 

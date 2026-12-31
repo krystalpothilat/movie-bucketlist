@@ -14,6 +14,8 @@ Pick a random movie from a wheel of chosen movies.
 
 The wheel sizes itself to the space left on the screen, so the wheel and Spin show without scrolling. The TMDB credit and footer only show on the movies page.
 
+The wheel always stops well inside a slice, never on the line between two. Only a spin is animated, so opening another wheel doesn't turn it.
+
 Changing the movies during a spin cancels the spin. Opening another wheel with unsaved changes asks first. Unsaved changes survive switching to the movies and back, but not a page reload.
 
 | Action           | Endpoint                              |

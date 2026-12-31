@@ -68,6 +68,16 @@
   font-size: 15px;
 }
 
+/* Keeps room for the bold label, so switching doesn't move the buttons */
+.view-switch-option::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+}
+
 .view-switch-option:hover {
   color: var(--text);
 }
@@ -159,6 +169,7 @@
   }
 
   .filters {
+    order: 1;
     flex-basis: 100%;
   }
 

@@ -27,10 +27,13 @@ const isSameWheel = (a, b) =>
   a.movies.map((m) => m.movieId).join() ===
     b.movies.map((m) => m.movieId).join();
 
-const getWinnerIndex = (rotation, total) => {
-  // The pointer is at the top, so turning the wheel right moves it back
-  const pointerAngle = (360 - (rotation % 360)) % 360;
-  return Math.floor(pointerAngle / (360 / total)) % total;
+// How far to turn so the pointer, at the top, ends up on the given slice.
+// Stays off the slice's edges, so it never stops on a line between two movies.
+const getTurnToSlice = (rotation, index, total) => {
+  const sliceAngle = 360 / total;
+  const positionInSlice = 0.12 + Math.random() * 0.76;
+  const pointerAngle = (index + positionInSlice) * sliceAngle;
+  return 360 - ((rotation + pointerAngle) % 360);
 };
 
 const prefersReducedMotion = () =>
@@ -147,16 +150,19 @@ const WheelDisplay = ({
     setWinner(null);
     setSpinning(true);
 
+    const { movies } = wheel;
+    const winnerIndex = Math.floor(Math.random() * movies.length);
     const extraSpins = 5 + Math.floor(Math.random() * 5);
-    const newRotation = rotation + 360 * extraSpins + Math.random() * 360;
-    setRotation(newRotation);
+    setRotation(
+      rotation +
+        360 * extraSpins +
+        getTurnToSlice(rotation, winnerIndex, movies.length)
+    );
 
     spinTimerRef.current = setTimeout(
       () => {
         setSpinning(false);
-        setWinner(
-          wheel.movies[getWinnerIndex(newRotation, wheel.movies.length)]
-        );
+        setWinner(movies[winnerIndex]);
       },
       prefersReducedMotion() ? 0 : SPIN_DURATION_MS
     );
@@ -321,7 +327,12 @@ const WheelDisplay = ({
       )}
 
       <section className="wheel-main" aria-label="Wheel">
-        <Wheel movies={wheel.movies} rotation={rotation} winner={winner} />
+        <Wheel
+          movies={wheel.movies}
+          rotation={rotation}
+          spinning={spinning}
+          winner={winner}
+        />
 
         <p
           className={`wheel-status ${winner ? 'winner' : ''}`}

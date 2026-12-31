@@ -248,3 +248,32 @@ test('does not offer to add text that is already a movie here', () => {
   typeOnWheel('alie');
   expect(screen.getByText('Put “alie” on the wheel')).toBeInTheDocument();
 });
+
+test('stops clearly inside the winning slice, and only animates a spin', () => {
+  jest.useFakeTimers();
+  render(<Wheel wheels={[savedWheel]} />);
+  pick('Scream');
+  pick('Jaws');
+  const wheel = document.querySelector('.wheel');
+
+  for (let i = 0; i < 50; i += 1) {
+    fireEvent.click(screen.getByText(/^Spin/, { selector: 'button' }));
+    expect(wheel).toHaveClass('spinning');
+    act(() => jest.advanceTimersByTime(4000));
+
+    const rotation = Number(
+      wheel.getAttribute('transform').match(/rotate\((.*)\)/)[1]
+    );
+    const slice = ((360 - (rotation % 360)) % 360) / 120;
+    expect(slice % 1).toBeGreaterThan(0.1);
+    expect(slice % 1).toBeLessThan(0.9);
+    expect(document.querySelector('.wheel-status').textContent).toBe(
+      slices()[Math.floor(slice)]
+    );
+  }
+
+  fireEvent.click(tab('New wheel'));
+  fireEvent.click(screen.getByText('Discard changes'));
+  expect(wheel).not.toHaveClass('spinning');
+  jest.useRealTimers();
+});

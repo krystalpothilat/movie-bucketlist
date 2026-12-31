@@ -22,12 +22,12 @@ const getFontSize = (title, total) => {
   return Math.min(MAX_FONT_SIZE, fitsTitle, fitsSlice);
 };
 
-const Wheel = ({ movies, rotation, winner }) => (
+const Wheel = ({ movies, rotation, spinning, winner }) => (
   <div className="wheel-space">
     <div className="wheel-stage">
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="wheel-svg">
         <g
-          className="wheel"
+          className={`wheel ${spinning ? 'spinning' : ''}`}
           transform={`translate(${CENTER}, ${CENTER}) rotate(${rotation})`}
         >
           {movies.length === 0 ? (

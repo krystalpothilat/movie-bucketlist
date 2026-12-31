@@ -74,19 +74,6 @@ export default function FiltersBar({
         )}
       </div>
 
-      <div className="view-switch">
-        {VIEWS.map((view) => (
-          <button
-            key={view.value}
-            className="view-switch-option"
-            aria-pressed={viewType === view.value}
-            onClick={() => setViewType(view.value)}
-          >
-            {view.label}
-          </button>
-        ))}
-      </div>
-
       {viewType !== 'wheel' && (
         <div className="filters">
           <select
@@ -148,6 +135,20 @@ export default function FiltersBar({
           </select>
         </div>
       )}
+
+      <div className="view-switch">
+        {VIEWS.map((view) => (
+          <button
+            key={view.value}
+            className="view-switch-option"
+            data-label={view.label}
+            aria-pressed={viewType === view.value}
+            onClick={() => setViewType(view.value)}
+          >
+            {view.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

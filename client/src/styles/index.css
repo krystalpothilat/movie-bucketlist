@@ -10,6 +10,11 @@
   --gold: #ffd700; /* seen movies, stars and the title only */
 }
 
+/* Pages with and without a scroll bar line up */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background-color: var(--page);
