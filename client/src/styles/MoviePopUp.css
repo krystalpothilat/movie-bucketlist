@@ -56,13 +56,9 @@
 }
 
 .movie-search {
-  display: flex;
   grid-area: search;
-  gap: 8px;
-  padding-right: 36px;
 }
 
-.movie-search input,
 .notes-input {
   width: 100%;
   border: 1px solid var(--line);
@@ -70,16 +66,6 @@
   background-color: var(--page);
   color: var(--text);
   font-size: 16px;
-}
-
-.movie-search input {
-  min-width: 0;
-  padding: 0 12px;
-}
-
-.movie-search ~ .pop-up-poster,
-.movie-search ~ .pop-up-details {
-  margin-top: 20px;
 }
 
 .pop-up-poster {
@@ -91,10 +77,6 @@
   padding-right: 32px;
   font-size: 16px;
   line-height: 1.45;
-}
-
-.movie-search ~ .pop-up-details {
-  padding-right: 0;
 }
 
 .pop-up-details p {
@@ -117,6 +99,9 @@
   flex-direction: column;
   grid-area: controls;
   gap: 14px;
+}
+
+.pop-up-controls:not(:empty) {
   margin-top: 14px;
 }
 
@@ -225,10 +210,6 @@
   min-width: 110px;
 }
 
-.add-movie-confirm-button {
-  align-self: flex-start;
-}
-
 @media (max-width: 700px) {
   /* At the top, so the keyboard doesn't cover it */
   .pop-up-backdrop {
@@ -267,9 +248,5 @@
 
   .controls-footer .button-quiet {
     padding: 0 16px;
-  }
-
-  .add-movie-confirm-button {
-    align-self: stretch;
   }
 }

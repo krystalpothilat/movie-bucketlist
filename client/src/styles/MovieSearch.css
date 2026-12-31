@@ -1,0 +1,59 @@
+.movie-search-input {
+  width: calc(100% - 36px); /* room for the close button */
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background-color: var(--page);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.movie-search-message {
+  margin: 16px 0 0;
+  font-size: 16px;
+}
+
+.movie-results {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movie-result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.movie-result:hover {
+  background-color: var(--raised);
+}
+
+.movie-result-poster {
+  flex-shrink: 0;
+  width: 46px;
+}
+
+.movie-result-title,
+.movie-result-info {
+  display: block;
+  line-height: 1.3;
+}
+
+.movie-result-title {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.movie-result-info {
+  color: var(--text-dim);
+  font-size: 15px;
+}

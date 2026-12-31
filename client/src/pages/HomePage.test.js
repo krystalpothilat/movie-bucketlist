@@ -16,6 +16,28 @@ let movies;
 let addBody;
 let failWith;
 let savedData;
+let searches;
+
+const searchResults = [
+  {
+    tmdbId: '10',
+    title: 'Scream',
+    year: '1996',
+    description: 'Ghostface.',
+    genre: ['Horror', 'Mystery'],
+    poster: 'https://img.test/scream.jpg',
+    thumbnail: 'https://img.test/scream-small.jpg',
+  },
+  {
+    tmdbId: '11',
+    title: 'Scream 2',
+    year: '1997',
+    description: '',
+    genre: ['Horror'],
+    poster: '',
+    thumbnail: '',
+  },
+];
 
 const reply = (body, status = 200) => ({
   ok: status < 400,
@@ -32,7 +54,7 @@ const movie = (id, title) => ({
 });
 
 beforeEach(() => {
-  process.env.REACT_APP_OMDB_API_KEY = 'test';
+  searches = [];
   addBody = null;
   failWith = null;
   savedData = [];
@@ -43,16 +65,9 @@ beforeEach(() => {
   movies = { l1: [movie('m1', 'Alien')], l2: [movie('m2', 'Airplane')] };
 
   global.fetch = jest.fn(async (url, options = {}) => {
-    if (url.includes('omdbapi')) {
-      return reply({
-        Response: 'True',
-        Title: 'Scream',
-        Plot: 'Ghostface.',
-        Genre: 'Horror, Mystery',
-        Year: '1996',
-        Poster: 'https://img.test/scream.jpg',
-        imdbID: 'tt1',
-      });
+    if (url.includes('movies/search')) {
+      searches.push(url);
+      return reply(url.includes('zzz') ? [] : searchResults);
     }
     if (url.includes('get-saved-wheels')) return reply([]);
     if (url.includes('get-lists')) {
@@ -112,13 +127,15 @@ const deleteList = async (name) => {
   click(screen.getByText('Confirm'));
 };
 
-const searchForMovie = async () => {
-  click(screen.getByRole('button', { name: /add/i }));
-  type(screen.getByPlaceholderText('Enter movie name'), 'scream');
-  click(screen.getByText('Search'));
-  return screen.findByText('Add movie', {
-    selector: '.add-movie-confirm-button',
-  });
+const openSearch = (text) => {
+  click(screen.getByRole('button', { name: 'Add movie' }));
+  type(screen.getByLabelText('Search for a movie to add'), text);
+};
+
+const pickMovie = async () => {
+  openSearch('scream');
+  click(await screen.findByText('Scream'));
+  return screen.getByText('Add movie', { selector: '.pop-up button' });
 };
 
 test('a deleted movie disappears and the popup closes', async () => {
@@ -193,15 +210,16 @@ test('Save stores notes, closes the popup and keeps them on reopen', async () =>
 test('adding a movie sends its poster and shows the movie', async () => {
   render(<HomePage />);
   await screen.findByRole('img', { name: 'Alien' });
-  click(await searchForMovie());
+  click(await pickMovie());
 
   expect(
     await screen.findByRole('img', { name: 'Scream' })
   ).toBeInTheDocument();
   await waitFor(() =>
-    expect(screen.queryByPlaceholderText('Enter movie name')).toBeNull()
+    expect(screen.queryByLabelText('Search for a movie to add')).toBeNull()
   );
   expect(addBody).toEqual({
+    tmdbId: '10',
     title: 'Scream',
     poster: 'https://img.test/scream.jpg',
     genre: ['Horror', 'Mystery'],
@@ -225,7 +243,7 @@ test('with no lists, adding explains why; a new list is then selected', async ()
   lists = [];
   render(<HomePage />);
   await screen.findByText('No lists yet.');
-  click(await searchForMovie());
+  click(await pickMovie());
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Create a list first'
   );
@@ -281,4 +299,42 @@ test('counts seen movies, filters by seen, and says when nothing matches', async
 
   type(screen.getByLabelText('Find a movie in this list'), 'zzz');
   expect(screen.getByText(/No movies match/)).toBeInTheDocument();
+});
+
+test('search lists options, marks ones in the list, and can go back', async () => {
+  movies.l1 = [{ ...movie('1', 'Scream'), year: '1996' }];
+  render(<HomePage />);
+  await screen.findByText('0 of 1 seen');
+  openSearch('scream');
+
+  expect(await screen.findByText('Scream 2')).toBeInTheDocument();
+  expect(screen.getByText(/already in this list/)).toHaveTextContent('1996');
+  expect(searches).toHaveLength(1);
+
+  click(screen.getByText('Scream 2'));
+  expect(screen.getByRole('dialog')).toHaveTextContent('1997');
+  click(screen.getByText('Back to results'));
+  expect(screen.getByText('Scream 2')).toBeVisible();
+
+  type(screen.getByLabelText('Search for a movie to add'), 'zzz');
+  expect(
+    await screen.findByText(/Nothing found for "zzz"/)
+  ).toBeInTheDocument();
+});
+
+test('only the button that was pressed shows progress', async () => {
+  render(<HomePage />);
+  const alien = await screen.findByRole('img', { name: 'Alien' });
+
+  click(alien);
+  click(screen.getByText('Save'));
+  expect(screen.getByText('Saving...')).toBeDisabled();
+  expect(screen.getByText('Delete')).toBeDisabled();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  click(alien);
+  click(screen.getByText('Delete'));
+  expect(screen.getByText('Deleting...')).toBeDisabled();
+  expect(screen.getByText('Save')).toBeDisabled();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });

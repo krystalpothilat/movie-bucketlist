@@ -16,6 +16,7 @@ const genres = [
   { value: 'Biography', label: 'Biography' },
   { value: 'Comedy', label: 'Comedy' },
   { value: 'Crime', label: 'Crime' },
+  { value: 'Documentary', label: 'Documentary' },
   { value: 'Drama', label: 'Drama' },
   { value: 'Family', label: 'Family' },
   { value: 'Fantasy', label: 'Fantasy' },
@@ -213,6 +214,7 @@ const HomePage = () => {
           <MoviePopUp
             onClose={handleClosePopUp}
             addMovieBool={true}
+            listMovies={moviesByList[selectedListId]}
             listId={selectedListId}
             refreshMovies={refreshMovies}
           />
@@ -253,6 +255,10 @@ const HomePage = () => {
       </div>
 
       <footer className="footer">
+        <p>
+          This product uses the TMDB API but is not endorsed or certified by
+          TMDB.
+        </p>
         <p>
           Created by{' '}
           <a

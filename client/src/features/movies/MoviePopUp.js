@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import '../../styles/MoviePopUp.css';
+import MovieSearch from './MovieSearch';
 import Poster from './Poster';
 import { ApiFetch } from '../../app/utils/ApiFetch';
 
@@ -32,15 +33,6 @@ const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
   );
 };
 
-const EMPTY_MOVIE = {
-  title: '',
-  description: '',
-  genre: [],
-  imdb_link: '',
-  year: '',
-  image: '',
-};
-
 // 4xx responses carry a message meant for the user; 5xx ones do not
 const getErrorMessage = async (response, fallback) =>
   response.status < 500 ? (await response.text()) || fallback : fallback;
@@ -60,15 +52,15 @@ const MoviePopUp = ({
   onClose,
   onUpdate,
   addMovieBool,
+  listMovies,
 }) => {
-  const [addMovieTitle, setAddMovieTitle] = useState('');
   const [currentRating, setCurrentRating] = useState(rating ?? null);
   const [currentSeen, setCurrentSeen] = useState(seen ?? false);
   const [currentNotes, setCurrentNotes] = useState(notes ?? '');
-  const [saving, setSaving] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null); // 'save', 'delete' or 'add'
   const clickTimerRef = useRef(null);
   const [error, setError] = useState('');
-  const [newMovieData, setNewMovieData] = useState(EMPTY_MOVIE);
+  const [newMovie, setNewMovie] = useState(null);
 
   // single click: full → half → clear cycle
   const handleStarClick = (star) => {
@@ -97,7 +89,7 @@ const MoviePopUp = ({
       notes: currentNotes,
     };
 
-    setSaving(true);
+    setPendingAction('save');
     setError('');
     try {
       const res = await ApiFetch('/api/movies/update-user-data', {
@@ -114,12 +106,12 @@ const MoviePopUp = ({
       console.error('Error saving:', err);
       setError('Could not save. Try again.');
     } finally {
-      setSaving(false);
+      setPendingAction(null);
     }
   };
 
   const deleteMovie = async () => {
-    setSaving(true);
+    setPendingAction('delete');
     setError('');
     try {
       const response = await ApiFetch('/api/movies/delete-movie', {
@@ -142,7 +134,7 @@ const MoviePopUp = ({
       console.error('Error deleting movie:', err);
       setError('Could not delete movie. Try again.');
     } finally {
-      setSaving(false);
+      setPendingAction(null);
     }
   };
 
@@ -152,16 +144,17 @@ const MoviePopUp = ({
       return;
     }
 
-    setSaving(true);
+    setPendingAction('add');
     setError('');
     try {
       const response = await ApiFetch('/api/movies/add-movie', {
         method: 'POST',
         body: JSON.stringify({
-          title: newMovieData.title,
-          poster: newMovieData.image,
-          genre: newMovieData.genre,
-          year: newMovieData.year,
+          tmdbId: newMovie.tmdbId,
+          title: newMovie.title,
+          poster: newMovie.poster,
+          genre: newMovie.genre,
+          year: newMovie.year,
           listId,
         }),
       });
@@ -178,40 +171,7 @@ const MoviePopUp = ({
       console.error('Error adding movie:', err);
       setError('Could not add movie. Try again.');
     } finally {
-      setSaving(false);
-    }
-  };
-
-  const searchMovie = async (newTitle) => {
-    if (!newTitle.trim()) return;
-    setError('');
-    setNewMovieData(EMPTY_MOVIE);
-    try {
-      const apiKey = process.env.REACT_APP_OMDB_API_KEY;
-      if (!apiKey) {
-        console.error('OMDB API key is missing');
-        setError('Movie search is unavailable right now.');
-        return;
-      }
-      const response = await fetch(
-        `https://www.omdbapi.com/?apikey=${apiKey}&t=${encodeURIComponent(newTitle.trim())}`
-      );
-      const data = await response.json();
-      if (data.Response === 'True') {
-        setNewMovieData({
-          title: data.Title,
-          description: data.Plot,
-          genre: data.Genre.split(', '),
-          imdb_link: `https://www.imdb.com/title/${data.imdbID}/`,
-          image: data.Poster === 'N/A' ? '' : data.Poster,
-          year: data.Year,
-        });
-      } else {
-        setError(data.Error || 'Movie not found!');
-      }
-    } catch (err) {
-      console.error('Error fetching movie data:', err);
-      setError('Could not search for movies. Try again.');
+      setPendingAction(null);
     }
   };
 
@@ -223,17 +183,18 @@ const MoviePopUp = ({
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [onClose]);
 
-  const handleSearchSubmit = (event) => {
-    event.preventDefault();
-    searchMovie(addMovieTitle);
-  };
-
   const handleBackdropMouseDown = (event) => {
     if (event.target === event.currentTarget) onClose();
   };
 
+  const backToResults = () => {
+    setNewMovie(null);
+    setError('');
+  };
+
+  // In add mode there is no movie to show until one is picked
   const shown = addMovieBool
-    ? { ...newMovieData, imdbLink: newMovieData.imdb_link }
+    ? newMovie && { ...newMovie, image: newMovie.poster }
     : { title, image, description, genre, imdbLink };
 
   return (
@@ -250,22 +211,12 @@ const MoviePopUp = ({
           </button>
 
           {addMovieBool && (
-            <form className="movie-search" onSubmit={handleSearchSubmit}>
-              <input
-                type="text"
-                placeholder="Enter movie name"
-                aria-label="Movie name"
-                value={addMovieTitle}
-                onChange={(e) => setAddMovieTitle(e.target.value)}
-                autoFocus
-              />
-              <button type="submit" className="button-primary">
-                Search
-              </button>
-            </form>
+            <div className="movie-search" hidden={Boolean(newMovie)}>
+              <MovieSearch listMovies={listMovies} onSelect={setNewMovie} />
+            </div>
           )}
 
-          {shown.title && (
+          {shown && (
             <>
               <div className="pop-up-poster">
                 <Poster title={shown.title} image={shown.image} />
@@ -273,6 +224,7 @@ const MoviePopUp = ({
 
               <div className="pop-up-details">
                 <h2 className="pop-up-title">{shown.title}</h2>
+                {shown.year && <p>{shown.year}</p>}
                 {shown.genre?.length > 0 && <p>{shown.genre.join(', ')}</p>}
                 {shown.description && <p>{shown.description}</p>}
                 {shown.imdbLink && (
@@ -349,28 +301,37 @@ const MoviePopUp = ({
                 <button
                   className="button-primary"
                   onClick={saveAll}
-                  disabled={saving}
+                  disabled={Boolean(pendingAction)}
                 >
-                  {saving ? 'Saving...' : 'Save'}
+                  {pendingAction === 'save' ? 'Saving...' : 'Save'}
                 </button>
                 <button
                   className="button-quiet"
                   onClick={deleteMovie}
-                  disabled={saving}
+                  disabled={Boolean(pendingAction)}
                 >
-                  Delete
+                  {pendingAction === 'delete' ? 'Deleting...' : 'Delete'}
                 </button>
               </div>
             )}
 
-            {addMovieBool && newMovieData.title && (
-              <button
-                className="button-primary add-movie-confirm-button"
-                onClick={addMovie}
-                disabled={saving}
-              >
-                {saving ? 'Adding...' : 'Add movie'}
-              </button>
+            {newMovie && (
+              <div className="controls-footer">
+                <button
+                  className="button-primary"
+                  onClick={addMovie}
+                  disabled={Boolean(pendingAction)}
+                >
+                  {pendingAction === 'add' ? 'Adding...' : 'Add movie'}
+                </button>
+                <button
+                  className="button-quiet"
+                  onClick={backToResults}
+                  disabled={Boolean(pendingAction)}
+                >
+                  Back to results
+                </button>
+              </div>
             )}
           </div>
         </div>

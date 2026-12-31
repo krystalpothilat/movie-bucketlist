@@ -1,6 +1,42 @@
 const express = require('express');
 const router = express.Router();
 const prisma = require('../lib/prisma');
+const { searchMovies } = require('../lib/tmdb');
+
+// Sources can disagree by a year on when a movie came out
+const isSameYear = (a, b) =>
+  !a || !b || Math.abs(parseInt(a, 10) - parseInt(b, 10)) <= 1;
+
+// Movies saved before TMDB search have no tmdbId, so match those by title
+async function findSavedMovie({ tmdbId, title, year }) {
+  if (tmdbId) {
+    const movie = await prisma.movie.findUnique({ where: { tmdbId } });
+    if (movie) return movie;
+  }
+
+  const sameTitle = await prisma.movie.findMany({
+    where: {
+      title: { equals: title, mode: 'insensitive' },
+      ...(tmdbId && { tmdbId: null }),
+    },
+  });
+  return sameTitle.find((movie) => isSameYear(movie.year, year)) || null;
+}
+
+// SEARCH FOR MOVIES TO ADD
+router.get('/search', async (req, res) => {
+  if (!req.user) return res.status(401).send('Unauthorized');
+
+  const query = String(req.query.query || '').trim();
+  if (!query) return res.status(400).send('Search text required');
+
+  try {
+    res.json(await searchMovies(query));
+  } catch (err) {
+    console.error('Error searching movies:', err.message);
+    res.status(502).send('Movie search is unavailable');
+  }
+});
 
 // GET ALL MOVIES
 router.get('/get-movies', async (req, res) => {
@@ -202,17 +238,20 @@ router.post('/add-movie', async (req, res) => {
       return res.status(403).send('Only admins can add movies');
     }
 
-    // Find an existing canonical movie or create one
-    let movie = await prisma.movie.findFirst({
-      where: {
-        title: {
-          equals: title.trim(),
-          mode: 'insensitive',
-        },
-      },
-    });
+    // Reuse the saved movie and fill in what it is missing, or create it
+    let movie = await findSavedMovie({ tmdbId, title: title.trim(), year });
 
-    if (!movie) {
+    if (movie) {
+      movie = await prisma.movie.update({
+        where: { id: movie.id },
+        data: {
+          tmdbId: movie.tmdbId || tmdbId || null,
+          poster: movie.poster || poster || null,
+          genre: movie.genre.length > 0 ? movie.genre : genre || [],
+          year: movie.year || year || null,
+        },
+      });
+    } else {
       movie = await prisma.movie.create({
         data: {
           title: title.trim(),
@@ -221,26 +260,6 @@ router.post('/add-movie', async (req, res) => {
           year: year || null,
           tmdbId: tmdbId || null,
         },
-      });
-    } else if (tmdbId && !movie.tmdbId) {
-      movie = await prisma.movie.update({
-        where: { id: movie.id },
-        data: {
-          tmdbId,
-          poster: poster || movie.poster,
-          genre: genre || movie.genre,
-          year: year || movie.year,
-        },
-      });
-    } else if (
-      poster &&
-      !movie.poster &&
-      (!movie.year || movie.year === year)
-    ) {
-      // Repair movies that were saved without a poster
-      movie = await prisma.movie.update({
-        where: { id: movie.id },
-        data: { poster },
       });
     }
 

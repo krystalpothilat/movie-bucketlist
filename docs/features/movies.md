@@ -14,11 +14,14 @@
 
 ## Adding a movie
 
-1. `MoviePopUp` looks the title up in OMDb, which returns one match.
-2. The client sends `title`, `poster`, `genre`, `year` and `listId`.
-3. The server reuses a movie with the same title (ignoring case) or creates one, then links it to the list.
+1. `MovieSearch` sends what the user types to `GET /api/movies/search`, after a short pause. Any word from the title works.
+2. The server searches TMDB (`server/lib/tmdb.js`) and returns up to 20 matches. The key stays on the server.
+3. The user picks a match, checks it and adds it.
+4. The server looks for a saved movie with the same `tmdbId`. Older movies have none, so it then tries the same title within a year. If it finds one, it fills in missing details. If not, it creates the movie.
 
-A movie saved earlier without a poster gets one when it is added again with the same year. Adding a movie that is already in the list returns `409`.
+Adding a movie that is already in the list returns `409`.
+
+Needs `TMDB_API_READ_ACCESS_TOKEN` on the server. TMDB requires the credit shown in the page footer.
 
 ## Deleting a movie
 
@@ -45,9 +48,7 @@ The popup shows the server's message for 4xx errors and a general one for anythi
 
 ## Known limits
 
-- Movies are matched by title, so two films with the same title are treated as one.
-- The description and IMDb link appear when adding a movie but are not saved.
-- The OMDb key is part of the client bundle, so it is visible to visitors.
+- The description appears when adding a movie but is not saved.
 
 ## Code
 
