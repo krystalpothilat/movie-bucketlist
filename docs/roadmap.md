@@ -15,7 +15,8 @@ Where the project stands and what comes next. Update this when a step is finishe
 - Movie and list bug fixes: missing posters, deleted items staying on screen, silent errors
 - Security review: closed gaps in sharing, sign-in and movie data
 - Wheels belong to a list, and everyone in the list can see them
+- Sharing: change roles, remove people, leave a list, and an invite code that stays the same
 
 ## Next
 
-1. **Sharing.** Add a screen to change roles and remove members, stop Share from replacing the invite code each time, and make `viewer` the default role in the database.
+Nothing planned yet.

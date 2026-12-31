@@ -40,16 +40,17 @@ model Movie {
 }
 
 model List {
-  id           String       @id @default(cuid())
-  name         String
-  ownerId      String
-  joinCodeHash String?      @unique // hash of the code
-  isShared     Boolean      @default(false)
-  createdAt    DateTime     @default(now())
-  owner        User         @relation(fields: [ownerId], references: [id])
-  members      ListMember[]
-  movies       ListMovie[]
-  wheels       Wheel[]
+  id              String       @id @default(cuid())
+  name            String
+  ownerId         String
+  joinCodeHash    String?      @unique // hash of the code
+  joinCodeVersion Int          @default(0) // goes up by one for each new code
+  isShared        Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  owner           User         @relation(fields: [ownerId], references: [id])
+  members         ListMember[]
+  movies          ListMovie[]
+  wheels          Wheel[]
 
   @@index([ownerId])
 }
@@ -58,7 +59,7 @@ model ListMember {
   id       String   @id @default(cuid())
   listId   String
   userId   String
-  role     String   @default("admin") // admin, editor, viewer
+  role     String   @default("viewer") // admin, editor, viewer
   joinedAt DateTime @default(now())
   list     List     @relation(fields: [listId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -35,11 +35,8 @@ The server checks this on every request. See [lists.md](lists.md) for the roles.
 
 - A wheel belongs to a list and is deleted with it.
 - A movie is in a list once, and on a wheel once.
+- A new member is a `viewer` unless the owner changes it.
 - Row level security is on for every table, with no policies. Only the server's own role can read anything.
-
-## Still to do
-
-`ListMember.role` should default to `viewer`, not `admin`. This is part of the sharing work.
 
 ## Known limits
 

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const prisma = require('../lib/prisma');
-const { hashJoinCode, generateJoinCode } = require('../lib/joinCode');
+const { hashJoinCode, getJoinCode } = require('../lib/joinCode');
 const { joinCodeLimiter } = require('../lib/rateLimits');
 const { cleanText } = require('../lib/text');
 
@@ -14,6 +14,23 @@ const LIST_FIELDS = {
   createdAt: true,
   _count: { select: { movies: true, members: true } },
 };
+
+// Saves the hash of the list's current code, so people can join with it
+const saveJoinCode = async (db, { id, joinCodeVersion }) => {
+  const joinCode = getJoinCode(id, joinCodeVersion);
+  await db.list.update({
+    where: { id },
+    data: {
+      joinCodeVersion,
+      joinCodeHash: hashJoinCode(joinCode),
+      isShared: true,
+    },
+  });
+  return joinCode;
+};
+
+const replaceJoinCode = (db, list) =>
+  saveJoinCode(db, { ...list, joinCodeVersion: list.joinCodeVersion + 1 });
 
 // GET ALL LISTS FOR USER
 router.get('/get-lists', async (req, res) => {
@@ -236,31 +253,34 @@ router.delete('/:listId', async (req, res) => {
   }
 });
 
-// GENERATE JOIN CODE
-router.post('/:listId/generate-code', async (req, res) => {
+// GET THE INVITE CODE (owner only). The first time, this turns sharing on.
+router.post('/:listId/join-code', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
-  const { listId } = req.params;
 
   try {
-    // Check if user is owner
     const list = await prisma.list.findFirst({
-      where: { id: listId, ownerId: req.user.id },
+      where: { id: req.params.listId, ownerId: req.user.id },
     });
-
     if (!list) return res.status(403).send('Only owner can share');
 
-    // Generate 6-char alphanumeric code, hash before storing
-    const joinCode = generateJoinCode();
-    const joinCodeHash = hashJoinCode(joinCode);
+    res.json({ joinCode: await saveJoinCode(prisma, list) });
+  } catch (err) {
+    console.error('Error getting code:', err.message);
+    res.status(500).send('Error getting code');
+  }
+});
 
-    await prisma.list.update({
-      where: { id: listId },
-      data: { joinCodeHash, isShared: true },
+// MAKE A NEW INVITE CODE (owner only). The previous one stops working.
+router.post('/:listId/generate-code', async (req, res) => {
+  if (!req.user) return res.status(401).send('Unauthorized');
+
+  try {
+    const list = await prisma.list.findFirst({
+      where: { id: req.params.listId, ownerId: req.user.id },
     });
+    if (!list) return res.status(403).send('Only owner can share');
 
-    console.log(`Share code generated for list ${listId}`);
-    // Return the plaintext code once — it's not recoverable after this
-    res.json({ joinCode });
+    res.json({ joinCode: await replaceJoinCode(prisma, list) });
   } catch (err) {
     console.error('Error generating code:', err.message);
     res.status(500).send('Error generating code');
@@ -411,12 +431,14 @@ router.delete('/:listId/members/:memberId', async (req, res) => {
     });
     if (!member) return res.status(404).send('Member not found');
 
-    await prisma.listMember.delete({
-      where: { id: memberId },
+    // They know the invite code, so it has to change too
+    const joinCode = await prisma.$transaction(async (tx) => {
+      await tx.listMember.delete({ where: { id: memberId } });
+      return replaceJoinCode(tx, list);
     });
 
     console.log(`Member ${memberId} removed from list ${listId}`);
-    res.json({ success: true });
+    res.json({ success: true, joinCode });
   } catch (err) {
     console.error('Error removing member:', err.message);
     res.status(500).send('Error removing member');

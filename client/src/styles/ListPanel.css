@@ -177,12 +177,46 @@
   list-style: none;
 }
 
+.list-share-new-code {
+  color: var(--text-dim);
+}
+
+.list-share-confirm {
+  flex-basis: 100%;
+  padding: 8px 0;
+}
+
+.list-share-confirm p {
+  margin-bottom: 8px;
+}
+
+.list-dialog .list-share-roles {
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
 .list-members li {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 40px;
+}
+
+.list-member-name {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.list-members select {
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background-color: var(--panel);
+  color: var(--text);
+  font-size: 16px;
 }
 
 .list-member-role {
@@ -198,7 +232,8 @@
     border-bottom: 1px solid var(--line);
   }
 
-  .list-panel input {
+  .list-panel input,
+  .list-members select {
     height: 44px;
   }
 }

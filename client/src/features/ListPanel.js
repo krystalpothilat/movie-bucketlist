@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import '../styles/ListPanel.css';
 import { ApiFetch } from '../app/utils/ApiFetch';
-
-// 4xx responses carry a message meant for the user; 5xx ones do not
-const getErrorMessage = async (response, fallback) =>
-  response.status < 500 ? (await response.text()) || fallback : fallback;
+import { getErrorMessage } from '../app/utils/getErrorMessage';
+import ShareDialog from './ShareDialog';
 
 export default function ListPanel({
   isOpen,
@@ -21,12 +19,13 @@ export default function ListPanel({
   const [editingName, setEditingName] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [shareListId, setShareListId] = useState(null);
-  const [shareCode, setShareCode] = useState('');
-  const [codeCopied, setCodeCopied] = useState(false);
-  const [listMembers, setListMembers] = useState([]);
   const [joinCode, setJoinCode] = useState('');
   const [joiningList, setJoiningList] = useState(false);
   const [error, setError] = useState(null); // { place, text }
+
+  const shareList = lists.find((list) => list.id === shareListId);
+  const listToDelete = lists.find((list) => list.id === deleteConfirmId);
+  const isLeaving = listToDelete?.role !== 'owner';
 
   const showError = (place, text) => setError({ place, text });
   const errorFor = (place) =>
@@ -86,13 +85,18 @@ export default function ListPanel({
     }
   };
 
+  const openDelete = (listId) => {
+    setDeleteConfirmId(listId);
+    setError(null);
+  };
+
   const confirmDelete = async () => {
     try {
       const res = await ApiFetch(`/api/lists/${deleteConfirmId}`, {
         method: 'DELETE',
       });
       if (!res.ok) {
-        showError('delete', await getErrorMessage(res, 'Could not delete it.'));
+        showError('delete', await getErrorMessage(res, 'That did not work.'));
         return;
       }
 
@@ -101,54 +105,7 @@ export default function ListPanel({
       onListDeleted?.(deleteConfirmId);
     } catch (err) {
       console.error('Error deleting list:', err);
-      showError('delete', 'Could not delete it. Try again.');
-    }
-  };
-
-  const openShare = async (list) => {
-    setShareListId(list.id);
-    setShareCode('');
-    setCodeCopied(false);
-    setListMembers([]);
-    setError(null);
-
-    // joinCode is stored hashed, so we can't redisplay an old one —
-    // always generate a fresh code when Share is opened
-    try {
-      const res = await ApiFetch(`/api/lists/${list.id}/generate-code`, {
-        method: 'POST',
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setShareCode(data.joinCode);
-      } else {
-        showError(
-          'share',
-          await getErrorMessage(res, 'Could not make a code. Try again.')
-        );
-      }
-    } catch (err) {
-      console.error('Error generating code:', err);
-      showError('share', 'Could not make a code. Try again.');
-    }
-
-    await fetchMembers(list.id);
-  };
-
-  const closeShare = () => {
-    setShareListId(null);
-    setError(null);
-  };
-
-  const fetchMembers = async (listId) => {
-    try {
-      const res = await ApiFetch(`/api/lists/${listId}/members`);
-      if (res.ok) {
-        const data = await res.json();
-        setListMembers(data);
-      }
-    } catch (err) {
-      console.error('Error fetching members:', err);
+      showError('delete', 'That did not work. Try again.');
     }
   };
 
@@ -211,7 +168,7 @@ export default function ListPanel({
                   <button
                     type="button"
                     className="button-quiet list-panel-delete"
-                    onClick={() => setDeleteConfirmId(list.id)}
+                    onClick={() => openDelete(list.id)}
                   >
                     Delete
                   </button>
@@ -232,18 +189,28 @@ export default function ListPanel({
                 </button>
                 <button
                   className="button-quiet"
-                  aria-label={`Share ${list.name}`}
-                  onClick={() => openShare(list)}
+                  aria-label={`${list.role === 'owner' ? 'Share' : 'People in'} ${list.name}`}
+                  onClick={() => setShareListId(list.id)}
                 >
-                  Share
+                  {list.role === 'owner' ? 'Share' : 'People'}
                 </button>
-                <button
-                  className="button-quiet"
-                  aria-label={`Edit ${list.name}`}
-                  onClick={() => startEdit(list)}
-                >
-                  Edit
-                </button>
+                {list.role === 'owner' ? (
+                  <button
+                    className="button-quiet"
+                    aria-label={`Edit ${list.name}`}
+                    onClick={() => startEdit(list)}
+                  >
+                    Edit
+                  </button>
+                ) : (
+                  <button
+                    className="button-quiet"
+                    aria-label={`Leave ${list.name}`}
+                    onClick={() => openDelete(list.id)}
+                  >
+                    Leave
+                  </button>
+                )}
               </>
             )}
           </li>
@@ -301,87 +268,40 @@ export default function ListPanel({
         {errorFor('join')}
       </form>
 
-      {deleteConfirmId && (
+      {listToDelete && (
         <div className="list-dialog-backdrop">
           <div
             className="list-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label="Delete list"
+            aria-label={isLeaving ? 'Leave list' : 'Delete list'}
           >
-            <h2>Delete this list?</h2>
+            <h2>
+              {isLeaving ? 'Leave' : 'Delete'} {listToDelete.name}?
+            </h2>
             <p>
-              If you made this list, it’s deleted for everyone in it, along with
-              its wheels. If someone shared it with you, you just leave it. You
-              can’t undo this.
+              {isLeaving
+                ? 'You’ll need the invite code to come back.'
+                : 'It’s deleted for everyone in it, along with its wheels. You can’t undo this.'}
             </p>
             {errorFor('delete')}
             <div className="list-panel-actions">
               <button className="button-primary" onClick={confirmDelete}>
-                Delete list
+                {isLeaving ? 'Leave list' : 'Delete list'}
               </button>
               <button
                 className="button-quiet"
                 onClick={() => setDeleteConfirmId(null)}
               >
-                Keep it
+                {isLeaving ? 'Stay' : 'Keep it'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {shareListId && (
-        <div className="list-dialog-backdrop">
-          <div
-            className="list-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Share list"
-          >
-            <h2>Share this list</h2>
-            {errorFor('share') || (
-              <>
-                <p>
-                  Send this code to a friend. They enter it under My lists. It
-                  replaces any code you made before.
-                </p>
-                <div className="list-panel-actions">
-                  <span className="list-share-code">{shareCode}</span>
-                  <button
-                    className="button-primary"
-                    disabled={!shareCode}
-                    onClick={() => {
-                      navigator.clipboard.writeText(shareCode);
-                      setCodeCopied(true);
-                    }}
-                  >
-                    {codeCopied ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {listMembers.length > 0 && (
-              <>
-                <h3>In this list</h3>
-                <ul className="list-members">
-                  {listMembers.map((member) => (
-                    <li key={member.id}>
-                      <span>
-                        {member.user.name || member.user.email || 'No name'}
-                      </span>
-                      <span className="list-member-role">{member.role}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <button className="button-quiet" onClick={closeShare}>
-              Close
-            </button>
-          </div>
-        </div>
+      {shareList && (
+        <ShareDialog list={shareList} onClose={() => setShareListId(null)} />
       )}
     </aside>
   );
