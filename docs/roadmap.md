@@ -10,7 +10,7 @@ Where the project stands and what comes next. Update this when a step is finishe
 - Movie search with TMDB: pick from a list of matches
 - Main page redesign: poster wall and phone layout
 - Database keep-alive: pings every 6 hours
-- Wheel: works with the new database and fits on phones
+- Wheel: new layout and flow, quick fill, winner poster
 - Movie and list bug fixes: missing posters, deleted items staying on screen, silent errors
 
 ## Next

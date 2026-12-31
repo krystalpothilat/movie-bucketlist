@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import WheelDisplay from './WheelDisplay';
 
 const allMovies = [
   { movieId: 'm1', title: 'Alien' },
   { movieId: 'm2', title: 'Scream' },
+  { movieId: 'm3', title: 'Jaws', seen: true },
 ];
 
 const savedWheel = {
@@ -28,10 +35,12 @@ const slices = () =>
   [...document.querySelectorAll('.wheel-slice-label')].map(
     (label) => label.textContent
   );
-const pick = (title) =>
-  fireEvent.click(
-    screen.getByText(title, { selector: '.wd-movie-title:not(.pinned)' })
-  );
+const pick = (title) => fireEvent.click(screen.getByLabelText(title));
+const rename = (name) =>
+  fireEvent.change(screen.getByLabelText('Wheel name'), {
+    target: { value: name },
+  });
+const tab = (name) => screen.queryByRole('button', { name });
 
 let requests;
 let status;
@@ -60,14 +69,12 @@ beforeEach(() => {
 
 test('saves a new wheel by movie id', async () => {
   render(<Wheel wheels={[]} />);
-  fireEvent.click(screen.getByText('+ New Wheel'));
-  fireEvent.change(screen.getByPlaceholderText('Create a wheel picker'), {
-    target: { value: 'Horror' },
-  });
-  fireEvent.click(screen.getByText('Create'));
+  expect(screen.getByText('Save')).toBeDisabled();
+  rename('Horror');
+  expect(screen.getByText('Save')).toBeDisabled();
   pick('Alien');
   pick('Scream');
-  fireEvent.click(screen.getByText('Save wheel'));
+  fireEvent.click(screen.getByText('Save'));
 
   expect(await screen.findByRole('status')).toHaveTextContent('Wheel saved');
   expect(requests[0].url).toContain('/save-wheel');
@@ -78,32 +85,82 @@ test('saves a new wheel by movie id', async () => {
       { movieId: 'm2', color: 1 },
     ],
   });
-  expect(screen.queryByText(/\(draft\)/)).toBeNull();
+  expect(screen.getByText('Saved')).toBeDisabled();
+  expect(tab('Horror')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('opens and updates a saved wheel', async () => {
+test('opens the first saved wheel and updates it', async () => {
   render(<Wheel wheels={[savedWheel]} />);
-  fireEvent.click(screen.getByText('Date Night'));
   expect(slices()).toEqual(['Alien']);
+  expect(screen.getByText('Saved')).toBeDisabled();
 
   pick('Scream');
-  fireEvent.click(screen.getByText('Save wheel'));
-  expect(await screen.findByRole('status')).toHaveTextContent('Wheel updated');
+  fireEvent.click(screen.getByText('Save'));
+  expect(await screen.findByText('Saved')).toBeDisabled();
   expect(requests[0].url).toContain('/update-wheel/w1');
-  expect(screen.getByText('2 movies')).toBeInTheDocument();
+  expect(slices()).toEqual(['Alien', 'Scream']);
 });
 
-test('deletes a wheel, and keeps it if the server refuses', async () => {
+test('asks before dropping unsaved changes', () => {
+  render(<Wheel wheels={[savedWheel]} />);
+  pick('Scream');
+  fireEvent.click(tab('New wheel'));
+  expect(screen.getByRole('alert')).toHaveTextContent('haven’t saved');
+
+  fireEvent.click(screen.getByText('Keep editing'));
+  expect(slices()).toEqual(['Alien', 'Scream']);
+
+  fireEvent.click(tab('New wheel'));
+  fireEvent.click(screen.getByText('Discard changes'));
+  expect(slices()).toEqual([]);
+  expect(screen.getByLabelText('Wheel name')).toHaveValue('');
+});
+
+test('confirms a delete, and keeps the wheel if the server refuses', async () => {
   render(<Wheel wheels={[savedWheel]} />);
   status = 500;
-  fireEvent.click(screen.getByText('✕'));
+  fireEvent.click(screen.getByText('Delete'));
+  expect(requests).toHaveLength(0);
+  fireEvent.click(screen.getByText('Delete wheel'));
   expect(await screen.findByRole('status')).toHaveTextContent(
     'Could not delete'
   );
-  expect(screen.getByText('Date Night')).toBeInTheDocument();
+  expect(tab('Date Night')).toBeInTheDocument();
 
   status = 200;
-  fireEvent.click(screen.getByText('✕'));
-  await waitFor(() => expect(screen.queryByText('Date Night')).toBeNull());
+  if (!screen.queryByText('Delete wheel')) {
+    fireEvent.click(screen.getByText('Delete'));
+  }
+  fireEvent.click(screen.getByText('Delete wheel'));
+  await waitFor(() => expect(tab('Date Night')).toBeNull());
   expect(requests[1].url).toContain('/delete-wheel/w1');
+});
+
+test('quick fill adds unseen movies only, and Clear all empties the wheel', () => {
+  render(<Wheel wheels={[]} />);
+  fireEvent.click(screen.getByText('Add all 2 unseen movies'));
+  expect(slices().sort()).toEqual(['Alien', 'Scream']);
+  expect(screen.queryByText(/unseen/)).toBeNull();
+
+  fireEvent.click(screen.getByText('Clear all'));
+  expect(slices()).toEqual([]);
+});
+
+test('shows the winner after a spin and can take it off', () => {
+  jest.useFakeTimers();
+  render(<Wheel wheels={[]} />);
+  expect(screen.getByText('Spin')).toBeDisabled();
+  pick('Alien');
+  pick('Scream');
+  fireEvent.click(screen.getByText('Spin'));
+  expect(screen.getByText('Spinning...')).toBeInTheDocument();
+
+  act(() => jest.advanceTimersByTime(4000));
+  const winner = document.querySelector('.wheel-status').textContent;
+  expect(['Alien', 'Scream']).toContain(winner);
+  expect(screen.getByRole('img', { name: winner })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('Take it off'));
+  expect(slices()).not.toContain(winner);
+  jest.useRealTimers();
 });

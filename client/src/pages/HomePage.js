@@ -34,6 +34,7 @@ const genres = [
 
 const HomePage = () => {
   const [viewType, setViewType] = useState('grid');
+  const [wheelOpened, setWheelOpened] = useState(false);
   const [sortBy, setSortType] = useState('alphabetical');
   const [genreTypes, setGenreTypes] = useState([]);
   const [genreDropdownOpen, setGenreDropdownOpen] = useState(false);
@@ -133,6 +134,11 @@ const HomePage = () => {
     return handleSelectList(listId, forceRefresh);
   };
 
+  const openView = (view) => {
+    setViewType(view);
+    if (view === 'wheel') setWheelOpened(true);
+  };
+
   const selectedList = lists.find((list) => list.id === selectedListId);
   const isWheelDisplayView = viewType === 'wheel';
 
@@ -180,8 +186,9 @@ const HomePage = () => {
   const handleLogOut = () => logout();
 
   return (
-    <div className="main-content">
+    <div className={`main-content ${isWheelDisplayView ? 'wheel-open' : ''}`}>
       <Header
+        showSearch={!isWheelDisplayView}
         searchTitle={searchTitle}
         onSearchChange={setSearchTitle}
         onClearSearch={() => setSearchTitle('')}
@@ -195,7 +202,7 @@ const HomePage = () => {
         listPanelOpen={listPanelOpen}
         toggleListPanel={() => setListPanelOpen((p) => !p)}
         viewType={viewType}
-        setViewType={setViewType}
+        setViewType={openView}
         sortBy={sortBy}
         setSortBy={setSortType}
         genres={genres}
@@ -232,15 +239,18 @@ const HomePage = () => {
         />
 
         <div className="page-content">
-          {isWheelDisplayView ? (
-            <WheelDisplay
-              allMovies={moviesByList[selectedListId]}
-              allWheels={allWheels}
-              setAllWheels={setAllWheels}
-            />
-          ) : (
+          {/* Stays in place once opened, so an unsaved wheel isn't lost */}
+          {wheelOpened && (
+            <div className="wheel-page" hidden={!isWheelDisplayView}>
+              <WheelDisplay
+                allMovies={moviesByList[selectedListId]}
+                allWheels={allWheels}
+                setAllWheels={setAllWheels}
+              />
+            </div>
+          )}
+          {!isWheelDisplayView && (
             <MovieDisplay
-              viewType={viewType}
               sortBy={sortBy}
               genres={genreTypes}
               searchTitle={searchTitle}

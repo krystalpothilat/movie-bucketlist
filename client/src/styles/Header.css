@@ -17,6 +17,10 @@
   white-space: nowrap;
 }
 
+.search + .header-actions {
+  margin-left: 0;
+}
+
 .search {
   position: relative;
   flex: 1;
@@ -51,6 +55,7 @@
 .header-actions {
   display: flex;
   align-items: center;
+  margin-left: auto;
   gap: 14px;
 }
 

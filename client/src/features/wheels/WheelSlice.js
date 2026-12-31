@@ -27,7 +27,7 @@ const WheelSlice = ({ index, total, radius, movie, fontSize, color }) => {
 
   // Text box: always from (HUB_R + HUB_PAD) to (radius - RIM_PAD)
   const boxW = radius - RIM_PAD - HUB_R - HUB_PAD; // e.g. 145-5-20-5 = 115
-  const boxH = fontSize + 4;
+  const boxH = fontSize * 1.5; // room for letters that hang below the line
 
   const OUTER_R = radius - 5; // rim padding
   // Anchor point: midpoint of the text box along the radius
@@ -37,7 +37,7 @@ const WheelSlice = ({ index, total, radius, movie, fontSize, color }) => {
 
   return (
     <g>
-      <path d={buildPath()} fill={color.bg} stroke="white" strokeWidth="2" />
+      <path d={buildPath()} className="wheel-slice" fill={color} />
       <foreignObject
         x={anchorX}
         y={anchorY - boxH / 2}
@@ -50,7 +50,6 @@ const WheelSlice = ({ index, total, radius, movie, fontSize, color }) => {
           className="wheel-slice-label"
           style={{
             fontSize: `${fontSize}px`,
-            color: color.text,
             justifyContent: 'flex-start',
             textAlign: 'left',
           }}

@@ -4,10 +4,15 @@ Pick a random movie from a wheel of chosen movies.
 
 ## How it works
 
-- The movie picker shows the movies in the list that is open. A wheel can mix movies from several lists.
-- A new wheel is a draft until it is saved. Drafts are lost when the user leaves the wheel view or reloads the page.
-- Saving a wheel after removing all its movies deletes it.
-- Changing the wheel during a spin cancels the spin.
+1. Saved wheels are in a row at the top. The first one opens by default. "New wheel" starts an empty one.
+2. The name is next to Save and Delete. Save is only active when there are changes and at least one movie. Delete asks first.
+3. The movie list shows the open list, plus anything on the wheel from another list. On phones it opens over the wheel.
+4. Quick fill adds random unseen movies until the wheel has 12, because more than that is hard to read.
+5. After a spin, the winner's poster shows on the wheel with its title below. Confetti bursts around the title, unless the device is set to reduce motion. It can be taken off the wheel before spinning again.
+
+The wheel sizes itself to the space left on the screen, so the wheel and Spin show without scrolling. The TMDB credit and footer only show on the movies page.
+
+Changing the movies during a spin cancels the spin. Opening another wheel with unsaved changes asks first. Unsaved changes survive switching to the movies and back, but not a page reload.
 
 | Action           | Endpoint                              |
 | ---------------- | ------------------------------------- |

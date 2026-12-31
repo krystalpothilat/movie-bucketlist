@@ -6,7 +6,6 @@ import '../../styles/MovieDisplay.css';
 const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '');
 
 const MovieDisplay = ({
-  viewType,
   sortBy,
   genres,
   searchTitle,

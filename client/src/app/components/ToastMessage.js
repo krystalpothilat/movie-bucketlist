@@ -2,11 +2,8 @@ import React, { useEffect, useState } from 'react';
 import '../../styles/ToastMessage.css';
 
 export const TOAST_MESSAGES = {
-  saved: 'Wheel saved successfully',
-  updated: 'Wheel updated successfully',
-  deleted: 'Wheel deleted successfully',
-  draft_deleted: 'Draft deleted',
-  no_movies: 'Add at least one movie first',
+  saved: 'Wheel saved',
+  deleted: 'Wheel deleted',
   save_failed: 'Could not save wheel. Try again.',
   delete_failed: 'Could not delete wheel. Try again.',
 };

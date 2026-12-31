@@ -25,10 +25,12 @@ Defined in `client/src/styles/index.css`. Use the variables, not hex values.
 | `--text-dim` | Secondary text                         |
 | `--gold`     | Stars and the title                    |
 
+The wheel's slice and confetti colors are in `client/src/features/wheels/wheelColors.js`.
+
 ## Fonts
 
 Bebas Neue for the site title and missing posters. Barlow for everything else.
 
 ## Not redesigned yet
 
-The layouts of the login page, list panel and wheel.
+The layouts of the login page and list panel.

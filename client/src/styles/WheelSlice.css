@@ -1,4 +1,10 @@
+.wheel-slice {
+  stroke: var(--page);
+  stroke-width: 3;
+}
+
 .wheel-slice-label {
+  color: #fff;
   width: 100%;
   height: 100%;
   display: block;

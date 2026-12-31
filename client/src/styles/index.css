@@ -63,7 +63,7 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
-.button-quiet:hover {
+.button-quiet:hover:not(:disabled) {
   text-decoration: underline;
 }
 
