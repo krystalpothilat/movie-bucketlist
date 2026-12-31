@@ -250,20 +250,68 @@
 
 .wheel-picker-top {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
-.wheel-picker-title {
-  flex: 1;
+.wheel-on-list {
+  min-height: 0;
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
 }
 
-.wheel-picker-top .button-quiet:disabled {
+.wheel-on-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-left: 6px;
+  border-radius: 3px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.wheel-on-list li:hover {
+  background-color: var(--panel);
+}
+
+.wheel-on-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wheel-add-to-list {
+  flex-shrink: 0;
+  min-height: 32px;
+  text-decoration: underline;
+}
+
+.wheel-remove {
+  flex-shrink: 0;
+  width: 40px;
+  height: 32px;
+  border: none;
+  background: none;
   color: var(--text-dim);
-  text-decoration: none;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.wheel-remove:hover {
+  color: var(--text);
+}
+
+.wheel-remove:focus-visible {
+  outline-offset: -2px;
+}
+
+.wheel-clear {
+  flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .wheel-picker-search {
@@ -279,6 +327,8 @@
 
 .wheel-quick-fill {
   min-height: 40px;
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
   border: 1px solid var(--text-dim);
   border-radius: 3px;
   background: none;
@@ -351,7 +401,7 @@
     font-size: 22px;
   }
 
-  /* All three buttons fit on one row, so the wheel never changes size */
+  /* The buttons stay on one row, so the wheel never changes size */
   .wheel-actions {
     gap: 8px;
     width: 100%;
@@ -370,6 +420,19 @@
     display: block;
   }
 
+  .wheel-picker-done {
+    margin-left: auto;
+  }
+
+  .wheel-on-list li,
+  .wheel-remove {
+    min-height: 44px;
+  }
+
+  .wheel-remove {
+    width: 48px;
+  }
+
   .wheel-actions .button-quiet {
     min-height: 48px;
   }
@@ -382,7 +445,7 @@
   .wheel-picker.open {
     position: fixed;
     inset: 0;
-    z-index: 5;
+    z-index: 4; /* below the Add movie popup */
     display: flex;
     margin: 0;
     padding: 12px 14px 0;
@@ -402,6 +465,22 @@
 
   .wheel-picker-movie {
     min-height: 46px;
+  }
+}
+
+@media (max-width: 350px) {
+  .wheel-actions {
+    gap: 4px;
+  }
+
+  .wheel-spin {
+    min-width: 86px;
+    padding: 0 4px;
+  }
+
+  .wheel-actions .button-quiet {
+    padding: 0 3px;
+    font-size: 14px;
   }
 }
 

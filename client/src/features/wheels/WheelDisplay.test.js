@@ -20,13 +20,14 @@ const savedWheel = {
   movies: [{ id: 'wm1', movieId: 'm1', color: 0, movie: { title: 'Alien' } }],
 };
 
-const Wheel = ({ wheels }) => {
+const Wheel = ({ wheels, onAddToList }) => {
   const [allWheels, setAllWheels] = useState(wheels);
   return (
     <WheelDisplay
       allMovies={allMovies}
       allWheels={allWheels}
       setAllWheels={setAllWheels}
+      onAddToList={onAddToList}
     />
   );
 };
@@ -35,7 +36,13 @@ const slices = () =>
   [...document.querySelectorAll('.wheel-slice-label')].map(
     (label) => label.textContent
   );
-const pick = (title) => fireEvent.click(screen.getByLabelText(title));
+const pick = (title) => {
+  fireEvent.click(screen.getByText('All movies'));
+  // A seen movie's label also says "Seen"
+  fireEvent.click(
+    screen.getByRole('checkbox', { name: new RegExp(`^${title}`) })
+  );
+};
 const rename = (name) =>
   fireEvent.change(screen.getByLabelText('Wheel name'), {
     target: { value: name },
@@ -142,6 +149,7 @@ test('quick fill adds unseen movies only, and Clear all empties the wheel', () =
   expect(slices().sort()).toEqual(['Alien', 'Scream']);
   expect(screen.queryByText(/unseen/)).toBeNull();
 
+  fireEvent.click(screen.getByText('On the wheel (2)'));
   fireEvent.click(screen.getByText('Clear all'));
   expect(slices()).toEqual([]);
 });
@@ -162,5 +170,81 @@ test('shows the winner after a spin and can take it off', () => {
 
   fireEvent.click(screen.getByText('Take it off'));
   expect(slices()).not.toContain(winner);
+
+  fireEvent.click(screen.getByText('Reset'));
+  expect(slices()).toEqual(['Alien', 'Scream']);
+  expect(screen.queryByText('Reset')).toBeNull();
   jest.useRealTimers();
+});
+
+test('lists what is on the wheel, and Reset undoes the removals', async () => {
+  render(<Wheel wheels={[]} />);
+  ['Alien', 'Scream', 'Jaws'].forEach(pick);
+  fireEvent.click(screen.getByText('On the wheel (3)'));
+
+  fireEvent.click(screen.getByLabelText('Remove Scream'));
+  fireEvent.click(screen.getByLabelText('Remove Alien'));
+  expect(slices()).toEqual(['Jaws']);
+  fireEvent.click(screen.getByText('Reset'));
+  expect(slices()).toEqual(['Alien', 'Scream', 'Jaws']);
+
+  fireEvent.click(screen.getByLabelText('Remove Jaws'));
+  fireEvent.click(screen.getByText('Clear all'));
+  expect(slices()).toEqual([]);
+  fireEvent.click(screen.getByText('Reset'));
+  expect(slices()).toEqual(['Alien', 'Scream', 'Jaws']);
+
+  // Adding a movie back by hand means Reset must not add it twice
+  fireEvent.click(screen.getByLabelText('Remove Jaws'));
+  pick('Jaws');
+  expect(screen.queryByText('Reset')).toBeNull();
+
+  // Saving keeps the removals for good
+  fireEvent.click(screen.getByText('On the wheel (3)'));
+  fireEvent.click(screen.getByLabelText('Remove Jaws'));
+  fireEvent.click(screen.getByText('Save'));
+  expect(await screen.findByText('Saved')).toBeDisabled();
+  expect(screen.queryByText('Reset')).toBeNull();
+});
+
+const typeOnWheel = (text) => {
+  fireEvent.click(screen.getByText('All movies'));
+  fireEvent.change(screen.getByLabelText('Find a movie or type anything'), {
+    target: { value: text },
+  });
+};
+
+test('puts typed text on the wheel, saves it, and swaps in the added movie', async () => {
+  let added;
+  const onAddToList = jest.fn((title, onAdded) => {
+    added = onAdded;
+  });
+  render(<Wheel wheels={[]} onAddToList={onAddToList} />);
+  pick('Alien');
+  typeOnWheel(' Doomsday ');
+  fireEvent.click(screen.getByText('Put “Doomsday” on the wheel'));
+  expect(slices()).toEqual(['Alien', 'Doomsday']);
+
+  fireEvent.click(screen.getByText('Save'));
+  expect(await screen.findByText('Saved')).toBeDisabled();
+  expect(requests[0].data.movies).toEqual([
+    { movieId: 'm1', color: 0 },
+    { title: 'Doomsday', color: 1 },
+  ]);
+
+  expect(screen.getAllByText('Add to list')).toHaveLength(1);
+  fireEvent.click(screen.getByText('Add to list'));
+  expect(onAddToList.mock.calls[0][0]).toBe('Doomsday');
+  act(() => added({ movieId: 'm9', title: 'Avengers: Doomsday', image: null }));
+  expect(slices()).toEqual(['Alien', 'Avengers: Doomsday']);
+  expect(screen.queryByText('Add to list')).toBeNull();
+  expect(screen.getByText('Save')).toBeEnabled();
+});
+
+test('does not offer to add text that is already a movie here', () => {
+  render(<Wheel wheels={[]} />);
+  typeOnWheel('alien');
+  expect(screen.queryByText(/on the wheel$/)).toBeNull();
+  typeOnWheel('alie');
+  expect(screen.getByText('Put “alie” on the wheel')).toBeInTheDocument();
 });

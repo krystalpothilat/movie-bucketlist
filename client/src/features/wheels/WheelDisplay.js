@@ -3,6 +3,7 @@ import '../../styles/WheelDisplay.css';
 import Wheel from './Wheel';
 import Confetti from './Confetti';
 import { getColorIndex } from './wheelColors';
+import { createTypedMovie } from './typedMovie';
 import WheelPicker from './WheelPicker';
 import ToastMessage from '../../app/components/ToastMessage';
 import { ApiFetch } from '../../app/utils/ApiFetch';
@@ -14,11 +15,11 @@ const NEW_WHEEL = { id: null, name: '', movies: [] };
 const toWheel = ({ id, name, movies }) => ({
   id,
   name,
-  movies: (movies || []).map(({ movieId, movie }) => ({
-    movieId,
-    title: movie?.title || '',
-    image: movie?.poster || '',
-  })),
+  movies: (movies || []).map(({ movieId, title, movie }) =>
+    movieId
+      ? { movieId, title: movie?.title || '', image: movie?.poster || '' }
+      : createTypedMovie(title || '')
+  ),
 });
 
 const isSameWheel = (a, b) =>
@@ -35,10 +36,17 @@ const getWinnerIndex = (rotation, total) => {
 const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
+const WheelDisplay = ({
+  allMovies = [],
+  allWheels = [],
+  setAllWheels,
+  onAddToList,
+}) => {
   const savedWheels = allWheels.map(toWheel);
 
   const [wheel, setWheel] = useState(savedWheels[0] || NEW_WHEEL);
+  const [removed, setRemoved] = useState([]); // since the wheel was opened or saved
+  const [openCount, setOpenCount] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [winner, setWinner] = useState(null);
@@ -69,21 +77,61 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
     resetSpin();
   };
 
-  const toggleMovie = ({ movieId, title, image }) =>
-    setMovies(
-      wheel.movies.some((m) => m.movieId === movieId)
-        ? wheel.movies.filter((m) => m.movieId !== movieId)
-        : [...wheel.movies, { movieId, title, image }]
-    );
-
-  const addMovies = (movies) =>
+  const addMovies = (movies) => {
+    const addedIds = new Set(movies.map((movie) => movie.movieId));
     setMovies([
       ...wheel.movies,
-      ...movies.map(({ movieId, title, image }) => ({ movieId, title, image })),
+      ...movies.map(({ movieId, title, image, isTyped }) => ({
+        movieId,
+        title,
+        image,
+        isTyped,
+      })),
     ]);
+    setRemoved((prev) => prev.filter((r) => !addedIds.has(r.movie.movieId)));
+  };
+
+  // Remembers where the movie was, so Reset can put it back there
+  const removeMovie = ({ movieId }) => {
+    const index = wheel.movies.findIndex((m) => m.movieId === movieId);
+    setMovies(wheel.movies.filter((m) => m.movieId !== movieId));
+    setRemoved((prev) => [...prev, { movie: wheel.movies[index], index }]);
+  };
+
+  // Swaps typed text for the real movie once it has been added to the list
+  const replaceTyped = (typedId, { movieId, title, image }) => {
+    const added = { movieId, title, image: image || '' };
+    if (wheel.movies.some((m) => m.movieId === movieId)) {
+      setMovies(wheel.movies.filter((m) => m.movieId !== typedId));
+      return;
+    }
+    const swap = (m) => (m?.movieId === typedId ? added : m);
+    setWheel((prev) => ({ ...prev, movies: prev.movies.map(swap) }));
+    setWinner(swap);
+  };
+
+  const clearMovies = () => {
+    setMovies([]);
+    setRemoved((prev) => [
+      ...prev,
+      ...wheel.movies.map((movie) => ({ movie, index: 0 })),
+    ]);
+  };
+
+  // Undoes the removals, last one first
+  const putBackRemoved = () => {
+    const movies = [...wheel.movies];
+    [...removed]
+      .reverse()
+      .forEach(({ movie, index }) => movies.splice(index, 0, movie));
+    setMovies(movies);
+    setRemoved([]);
+  };
 
   const openWheel = (nextWheel) => {
     setWheel(nextWheel);
+    setRemoved([]);
+    setOpenCount((prev) => prev + 1);
     setRotation(0);
     setConfirming(null);
     resetSpin();
@@ -127,7 +175,9 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
         body: JSON.stringify({
           name: wheel.name,
           movies: wheel.movies.map((movie, i) => ({
-            movieId: movie.movieId,
+            ...(movie.isTyped
+              ? { title: movie.title }
+              : { movieId: movie.movieId }),
             color: getColorIndex(i, wheel.movies.length),
           })),
         }),
@@ -147,6 +197,7 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
       );
       // Keeps the winner on screen; only the id and name can have changed
       setWheel((prev) => ({ ...prev, id: saved.id, name: saved.name }));
+      setRemoved([]);
       setConfirming(null);
       showToast('saved');
     } catch (error) {
@@ -292,25 +343,34 @@ const WheelDisplay = ({ allMovies = [], allWheels = [], setAllWheels }) => {
             className="button-quiet wheel-choose"
             onClick={() => setPickerOpen(true)}
           >
-            Choose movies
+            Edit movies
           </button>
           {winner && (
             <button
               className="button-quiet"
-              onClick={() => toggleMovie(winner)}
+              onClick={() => removeMovie(winner)}
             >
               Take it off
+            </button>
+          )}
+          {removed.length > 0 && (
+            <button className="button-quiet" onClick={putBackRemoved}>
+              Reset
             </button>
           )}
         </div>
       </section>
 
       <WheelPicker
+        key={openCount}
         listMovies={allMovies}
         wheelMovies={wheel.movies}
-        onToggle={toggleMovie}
         onAdd={addMovies}
-        onClear={() => setMovies([])}
+        onRemove={removeMovie}
+        onClear={clearMovies}
+        onAddToList={({ movieId, title }) =>
+          onAddToList(title, (added) => replaceTyped(movieId, added))
+        }
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
       />

@@ -14,8 +14,8 @@ const isInList = (result, listMovies) =>
         movie.year === result.year
   );
 
-const MovieSearch = ({ listMovies = [], onSelect }) => {
-  const [query, setQuery] = useState('');
+const MovieSearch = ({ listMovies = [], initialQuery = '', onSelect }) => {
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState([]);
   const [message, setMessage] = useState('');
 

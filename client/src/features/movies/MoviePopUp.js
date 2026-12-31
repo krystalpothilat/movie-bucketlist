@@ -53,6 +53,8 @@ const MoviePopUp = ({
   onUpdate,
   addMovieBool,
   listMovies,
+  initialQuery,
+  onAdded,
 }) => {
   const [currentRating, setCurrentRating] = useState(rating ?? null);
   const [currentSeen, setCurrentSeen] = useState(seen ?? false);
@@ -160,7 +162,9 @@ const MoviePopUp = ({
       });
 
       if (response.ok) {
+        const added = await response.json();
         await refreshMovies(listId, true);
+        onAdded?.(added);
         onClose();
       } else {
         setError(
@@ -212,7 +216,11 @@ const MoviePopUp = ({
 
           {addMovieBool && (
             <div className="movie-search" hidden={Boolean(newMovie)}>
-              <MovieSearch listMovies={listMovies} onSelect={setNewMovie} />
+              <MovieSearch
+                listMovies={listMovies}
+                initialQuery={initialQuery}
+                onSelect={setNewMovie}
+              />
             </div>
           )}
 

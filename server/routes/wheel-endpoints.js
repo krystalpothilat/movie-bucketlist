@@ -3,6 +3,16 @@ const router = express.Router();
 
 const prisma = require('../lib/prisma');
 
+const MAX_TITLE_LENGTH = 100;
+
+// Each entry is a saved movie, or a title the user typed
+const toWheelMovies = (movies) =>
+  (movies || []).flatMap(({ movieId, title, color }) => {
+    if (movieId) return [{ movieId, color }];
+    const typed = typeof title === 'string' ? title.trim() : '';
+    return typed ? [{ title: typed.slice(0, MAX_TITLE_LENGTH), color }] : [];
+  });
+
 // SAVE WHEEL
 router.post('/save-wheel', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
@@ -31,9 +41,7 @@ router.post('/save-wheel', async (req, res) => {
       });
     }
 
-    const wheelMovies = (movies || [])
-      .filter((m) => m.movieId)
-      .map((m) => ({ movieId: m.movieId, color: m.color }));
+    const wheelMovies = toWheelMovies(movies);
 
     const wheel = await prisma.wheel.create({
       data: {
@@ -118,9 +126,7 @@ router.post('/update-wheel/:id', async (req, res) => {
       return res.status(403).send('Only the owner can edit wheels');
     }
 
-    const wheelMovies = (movies || [])
-      .filter((m) => m.movieId)
-      .map((m) => ({ movieId: m.movieId, color: m.color }));
+    const wheelMovies = toWheelMovies(movies);
 
     const updatedWheel = await prisma.wheel.update({
       where: {

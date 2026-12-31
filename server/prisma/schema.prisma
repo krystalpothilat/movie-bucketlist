@@ -108,11 +108,12 @@ model Wheel {
 
 model WheelMovie {
   id      String @id @default(cuid())
-  movieId String
+  movieId String?
+  title   String? // text typed by the user, when there is no movie
   color   Int
   wheelId String
   wheel   Wheel  @relation(fields: [wheelId], references: [id], onDelete: Cascade)
-  movie   Movie  @relation(fields: [movieId], references: [id])
+  movie   Movie? @relation(fields: [movieId], references: [id])
 
   @@index([movieId])
 }

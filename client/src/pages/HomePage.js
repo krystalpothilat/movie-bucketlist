@@ -42,6 +42,7 @@ const HomePage = () => {
   const genreDropdownRef = useRef(null);
   const popupRef = useRef(null);
   const [addMovieToggle, setAddMovieToggle] = useState(false);
+  const [addRequest, setAddRequest] = useState({}); // from the wheel: { initialQuery, onAdded }
   const [searchTitle, setSearchTitle] = useState('');
   const [seenToggle, setSeenToggle] = useState(null);
   const [allWheels, setAllWheels] = useState([]);
@@ -150,7 +151,12 @@ const HomePage = () => {
   };
 
   const addMovieButtonClicked = () => {
+    setAddRequest({});
     setAddMovieToggle((prev) => !prev);
+  };
+  const addFromWheel = (initialQuery, onAdded) => {
+    setAddRequest({ initialQuery, onAdded });
+    setAddMovieToggle(true);
   };
   const handleClosePopUp = () => {
     setAddMovieToggle(false);
@@ -221,6 +227,8 @@ const HomePage = () => {
           <MoviePopUp
             onClose={handleClosePopUp}
             addMovieBool={true}
+            initialQuery={addRequest.initialQuery}
+            onAdded={addRequest.onAdded}
             listMovies={moviesByList[selectedListId]}
             listId={selectedListId}
             refreshMovies={refreshMovies}
@@ -246,6 +254,7 @@ const HomePage = () => {
                 allMovies={moviesByList[selectedListId]}
                 allWheels={allWheels}
                 setAllWheels={setAllWheels}
+                onAddToList={addFromWheel}
               />
             </div>
           )}
