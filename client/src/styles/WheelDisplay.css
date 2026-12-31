@@ -5,10 +5,21 @@
   min-height: 520px;
   border-top: 0.5px solid var(--color-border-tertiary, #e0e0e0);
 
-  --color-text-primary: white;
-  --color-text-secondary: #d1d5db;
-  --color-text-tertiary: #9ca3af;
-  --color-text-black: black;
+  --color-text-primary: var(--text);
+  --color-text-secondary: var(--text-dim);
+  --color-text-tertiary: var(--text-dim);
+  --color-text-black: var(--page);
+  --color-text-info: var(--page);
+  --color-text-success: var(--text);
+  --color-background-primary: var(--panel);
+  --color-background-secondary: var(--text);
+  --color-background-info: var(--text);
+  --color-background-warning: var(--text);
+  --color-background-success: var(--raised);
+  --color-border-info: var(--text);
+  --color-border-tertiary: var(--line);
+  --color-border-secondary: var(--line);
+  --color-border-success: var(--raised);
 
   z-index: 3;
 }
@@ -31,8 +42,6 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -54,7 +63,7 @@
 /* Left panel */
 .wd-saved-item {
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: 3px;
   border: 0.5px solid var(--color-border-tertiary, #4c4b4b);
   background: var(--color-background-primary, #000000);
   margin-bottom: 8px;
@@ -109,7 +118,7 @@
   width: 100%;
   padding: 7px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: 3px;
   border: 0.5px dashed var(--color-border-secondary, #ccc);
   background: transparent;
   color: var(--color-text-secondary);
@@ -139,7 +148,7 @@
   width: 100%;
   padding: 6px 8px;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 0.5px solid var(--color-border-secondary, #ccc);
   background: transparent;
   color: var(--color-text-primary);
@@ -149,7 +158,7 @@
   flex: 1;
   padding: 5px 8px;
   font-size: 11px;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 0.5px solid var(--color-border-secondary, #ccc);
   background: transparent;
   color: var(--color-text-secondary);
@@ -185,7 +194,7 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-primary);
-  font-family: var(--font-sans);
+  font-family: inherit;
 }
 
 .wd-wheel-name-input::placeholder {
@@ -226,7 +235,7 @@
 .wd-result {
   flex: 7;
   padding: 8px 20px;
-  border-radius: 8px;
+  border-radius: 3px;
   background: var(--color-background-warning, #faeeda);
   font-size: 13px;
   text-align: center;
@@ -238,8 +247,6 @@
 .wd-result-label {
   font-size: 11px;
   color: var(--color-text-black);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .wd-result-title {
@@ -275,7 +282,7 @@
   padding: 9px;
   background: var(--color-background-info, #e6f1fb);
   border: none;
-  border-radius: 8px;
+  border-radius: 3px;
   color: var(--color-text-info, #185fa5);
   font-size: 14px;
   font-weight: 500;
@@ -301,7 +308,7 @@
   flex: 1;
   padding: 7px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: 3px;
   border: 0.5px solid var(--color-border-secondary, #ccc);
   background: transparent;
   color: var(--color-text-secondary);
@@ -327,12 +334,12 @@
   width: 100%;
   padding: 7px 10px;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: 3px;
   border: 0.5px solid var(--color-border-secondary, #ccc);
   background: transparent;
   color: var(--color-text-primary);
   margin-bottom: 8px;
-  font-family: var(--font-sans);
+  font-family: inherit;
 }
 
 .wd-movie-search:focus {
@@ -345,7 +352,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 7px 8px;
-  border-radius: 8px;
+  border-radius: 3px;
   font-size: 13px;
   color: var(--color-text-primary);
   cursor: pointer;
@@ -411,7 +418,7 @@
   font-size: 13px;
   fill: #999;
   text-anchor: middle; /* SVG attribute can be set via CSS in modern browsers */
-  font-family: var(--font-sans);
+  font-family: inherit;
 }
 
 .wd-wheel-center-circle {
@@ -481,7 +488,7 @@
 
 .wd-divider {
   height: 1px;
-  background: rgb(255, 255, 255);
+  background: var(--line);
   margin: 10px 0;
 }
 

@@ -1,13 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bebas+Neue&display=swap');
+
+:root {
+  --page: #1a1a1a;
+  --panel: #2a2a2a;
+  --raised: #3a3a3a;
+  --line: #4a4a4a;
+  --text: #ececec;
+  --text-dim: #a8a8a8;
+  --gold: #ffd700; /* seen movies, stars and the title only */
+}
+
 body {
   margin: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
-    'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  background-color: var(--page);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-dim);
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.button-primary {
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 3px;
+  background-color: var(--text);
+  color: var(--page);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.button-primary:hover {
+  background-color: #fff;
+}
+
+.button-primary:disabled {
+  opacity: 0.6;
+}
+
+.button-quiet {
+  min-height: 36px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.button-quiet:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .button-primary,
+  .button-quiet {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-panel {
+    transition: none;
+  }
 }

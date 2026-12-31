@@ -1,0 +1,22 @@
+.poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+  background-color: var(--panel);
+}
+
+.poster--missing {
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+  overflow: hidden;
+  background-color: var(--raised);
+  color: var(--text);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

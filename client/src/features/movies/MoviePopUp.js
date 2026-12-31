@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import '../../styles/MoviePopUp.css';
-import { imgs } from '../../assets/imgs';
+import Poster from './Poster';
 import { ApiFetch } from '../../app/utils/ApiFetch';
 
 const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
@@ -11,6 +11,7 @@ const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
   return (
     <button
       className="star-btn"
+      aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >
@@ -18,8 +19,13 @@ const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
       <span className="star-base">★</span>
       {/* overlay: gold, clipped to left 100% (full) or 50% (half) */}
       {(isFull || isHalf) && (
-        <span className="star-fill" style={{ width: isFull ? '100%' : '50%' }}>
-          ★
+        <span className="star-fill-area">
+          <span
+            className="star-fill"
+            style={{ width: isFull ? '100%' : '50%' }}
+          >
+            ★
+          </span>
         </span>
       )}
     </button>
@@ -63,8 +69,6 @@ const MoviePopUp = ({
   const clickTimerRef = useRef(null);
   const [error, setError] = useState('');
   const [newMovieData, setNewMovieData] = useState(EMPTY_MOVIE);
-
-  const handleInputChange = (e) => setAddMovieTitle(e.target.value);
 
   // single click: full → half → clear cycle
   const handleStarClick = (star) => {
@@ -211,168 +215,164 @@ const MoviePopUp = ({
     }
   };
 
-  const handleKeyDown = (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      document.getElementById('submit-button').click();
-    }
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    searchMovie(addMovieTitle);
   };
 
-  const displayImage = addMovieBool ? newMovieData.image : image;
-  const displayTitle = addMovieBool ? newMovieData.title : title;
-  const displayDescription = addMovieBool
-    ? newMovieData.description
-    : description;
-  const displayGenre = addMovieBool ? newMovieData.genre : genre;
-  const displayImdbLink = addMovieBool ? newMovieData.imdb_link : imdbLink;
+  const handleBackdropMouseDown = (event) => {
+    if (event.target === event.currentTarget) onClose();
+  };
 
-  const resolvedImage =
-    displayImage && displayImage.trim() !== '' && displayImage !== 'N/A'
-      ? displayImage
-      : imgs.gray_temp_img;
+  const shown = addMovieBool
+    ? { ...newMovieData, imdbLink: newMovieData.imdb_link }
+    : { title, image, description, genre, imdbLink };
 
   return (
-    <div
-      className={`pop-up ${currentSeen && !addMovieBool ? 'seen' : ''}`}
-      id="reg-pop-up"
-    >
-      <img
-        src={resolvedImage}
-        alt={displayTitle}
-        className="pop-up-image"
-        onError={(e) => {
-          e.target.onerror = null;
-          e.target.src = imgs.gray_temp_img;
-        }}
-      />
-      <button className="close-button" onClick={onClose}>
-        ×
-      </button>
+    <div className="pop-up-backdrop" onMouseDown={handleBackdropMouseDown}>
+      <div
+        className={`pop-up ${currentSeen && !addMovieBool ? 'seen' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={addMovieBool ? 'Add a movie' : title}
+      >
+        <div className="pop-up-content">
+          <button className="close-button" onClick={onClose} aria-label="Close">
+            ×
+          </button>
 
-      <div className="pop-up-content">
-        {addMovieBool && (
-          <div className="new-movie-input-container">
-            <input
-              type="text"
-              placeholder="Enter movie name"
-              value={addMovieTitle}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-            />
-            <button
-              onClick={() => searchMovie(addMovieTitle)}
-              id="submit-button"
-            >
-              Submit
-            </button>
-          </div>
-        )}
-
-        <div className="pop-up-info-container">
-          <h2 className="pop-up-title">{displayTitle}</h2>
-
-          {displayDescription && (
-            <p className="pop-up-info" id="pop-up-desc">
-              {displayDescription}
-            </p>
+          {addMovieBool && (
+            <form className="movie-search" onSubmit={handleSearchSubmit}>
+              <input
+                type="text"
+                placeholder="Enter movie name"
+                aria-label="Movie name"
+                value={addMovieTitle}
+                onChange={(e) => setAddMovieTitle(e.target.value)}
+                autoFocus
+              />
+              <button type="submit" className="button-primary">
+                Search
+              </button>
+            </form>
           )}
 
-          {displayGenre?.length > 0 && (
-            <p className="pop-up-info" id="pop-up-genre">
-              <span className="label">Genre:</span> {displayGenre.join(', ')}
-            </p>
-          )}
+          {shown.title && (
+            <>
+              <div className="pop-up-poster">
+                <Poster title={shown.title} image={shown.image} />
+              </div>
 
-          {displayImdbLink && (
-            <a
-              href={displayImdbLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              id="imdb-link"
-            >
-              IMDb
-            </a>
-          )}
-
-          {error && (
-            <p className="pop-up-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          {addMovieBool && newMovieData.title && (
-            <button
-              className="add-movie-confirm-button"
-              onClick={addMovie}
-              disabled={saving}
-            >
-              {saving ? 'Adding...' : 'Add Movie'}
-            </button>
-          )}
-
-          {!addMovieBool && (
-            <div className="user-controls">
-              <div className="control-row">
-                <span className="control-label">Seen</span>
-                <div className="toggle-group">
-                  <button
-                    className={`toggle-btn ${currentSeen ? 'active' : ''}`}
-                    onClick={() => setCurrentSeen(true)}
+              <div className="pop-up-details">
+                <h2 className="pop-up-title">{shown.title}</h2>
+                {shown.genre?.length > 0 && <p>{shown.genre.join(', ')}</p>}
+                {shown.description && <p>{shown.description}</p>}
+                {shown.imdbLink && (
+                  <a
+                    href={shown.imdbLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
-                    Yes
-                  </button>
-                  <button
-                    className={`toggle-btn ${!currentSeen ? 'active' : ''}`}
-                    onClick={() => setCurrentSeen(false)}
-                  >
-                    No
-                  </button>
+                    See it on IMDb
+                  </a>
+                )}
+              </div>
+            </>
+          )}
+
+          <div className="pop-up-controls">
+            {!addMovieBool && (
+              <>
+                <div className="control-row">
+                  <span className="control-label">Seen it?</span>
+                  <div className="toggle-group">
+                    <button
+                      className="toggle-btn"
+                      aria-pressed={currentSeen}
+                      onClick={() => setCurrentSeen(true)}
+                    >
+                      Yes
+                    </button>
+                    <button
+                      className="toggle-btn"
+                      aria-pressed={!currentSeen}
+                      onClick={() => setCurrentSeen(false)}
+                    >
+                      No
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="control-row">
-                <span className="control-label">Your Rating</span>
-                <div className="star-buttons">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      star={star}
-                      currentRating={currentRating}
-                      onClick={() => handleStarClick(star)}
-                      onDoubleClick={() => handleStarDoubleClick(star)}
-                    />
-                  ))}
+                <div className="control-row">
+                  <span className="control-label">Your rating</span>
+                  <div className="star-buttons">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        star={star}
+                        currentRating={currentRating}
+                        onClick={() => handleStarClick(star)}
+                        onDoubleClick={() => handleStarDoubleClick(star)}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div className="control-row control-row--notes">
-                <span className="control-label">Notes</span>
-                <textarea
-                  className="notes-input"
-                  value={currentNotes}
-                  onChange={(e) => setCurrentNotes(e.target.value)}
-                  placeholder="Add notes..."
-                />
-              </div>
+                <label className="notes">
+                  <span className="control-label">Notes</span>
+                  <textarea
+                    className="notes-input"
+                    value={currentNotes}
+                    onChange={(e) => setCurrentNotes(e.target.value)}
+                    placeholder="Add notes..."
+                  />
+                </label>
+              </>
+            )}
 
+            {error && (
+              <p className="pop-up-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            {!addMovieBool && (
               <div className="controls-footer">
                 <button
-                  className="save-btn"
+                  className="button-primary"
                   onClick={saveAll}
                   disabled={saving}
                 >
                   {saving ? 'Saving...' : 'Save'}
                 </button>
                 <button
-                  className="delete-btn"
+                  className="button-quiet"
                   onClick={deleteMovie}
                   disabled={saving}
                 >
                   Delete
                 </button>
               </div>
-            </div>
-          )}
+            )}
+
+            {addMovieBool && newMovieData.title && (
+              <button
+                className="button-primary add-movie-confirm-button"
+                onClick={addMovie}
+                disabled={saving}
+              >
+                {saving ? 'Adding...' : 'Add movie'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

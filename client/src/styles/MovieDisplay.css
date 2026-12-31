@@ -1,9 +1,29 @@
 .movie-display {
-  padding: 20px;
-  background-color: #1a1a1a;
-  width: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  max-width: 100vw;
+  padding: 20px 24px 48px;
+}
+
+.movie-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 28px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movie-display-empty {
+  max-width: 32ch;
+  margin: 24px 0;
+  font-size: 18px;
+}
+
+@media (max-width: 700px) {
+  .movie-display {
+    padding: 14px 14px 32px;
+  }
+
+  .movie-wall {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px 10px;
+  }
 }

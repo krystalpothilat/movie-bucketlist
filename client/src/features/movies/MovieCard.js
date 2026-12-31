@@ -1,17 +1,13 @@
 import '../../styles/MovieCard.css';
-import { imgs } from '../../assets/imgs';
+import Poster from './Poster';
 
 const MAX_RATING = 5;
 
 const CardRating = ({ rating }) => {
-  if (rating == null) {
-    return <p className="card-rating card-rating--unrated">Not rated</p>;
-  }
-
   const stars = '★'.repeat(MAX_RATING);
 
   return (
-    <div
+    <span
       className="card-rating"
       role="img"
       aria-label={`Rated ${rating} out of ${MAX_RATING}`}
@@ -26,32 +22,19 @@ const CardRating = ({ rating }) => {
           {stars}
         </span>
       </span>
-    </div>
+    </span>
   );
 };
 
 const MovieCard = ({ title, image, seen, rating, showRating, onClick }) => {
   return (
-    <div
-      className={`movie-card ${seen === true ? 'seen' : ''}`}
-      onClick={onClick}
-    >
-      <div className="image-wrapper">
-        <img
-          src={image && image.trim() !== '' ? image : imgs.gray_temp_img}
-          alt={title}
-          className="card-img-top"
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.src = imgs.gray_temp_img;
-          }}
-        />
-      </div>
-      <div className="card-body">
-        <p className="movie-title">{title}</p>
-      </div>
-      {showRating && <CardRating rating={rating} />}
-    </div>
+    <button className={`movie-card ${seen ? 'seen' : ''}`} onClick={onClick}>
+      <span className="poster-frame">
+        <Poster title={title} image={image} />
+      </span>
+      <span className="movie-title">{title}</span>
+      {showRating && rating != null && <CardRating rating={rating} />}
+    </button>
   );
 };
 

@@ -1,413 +1,275 @@
+.pop-up-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: rgba(0, 0, 0, 0.75);
+}
+
+/* The frame turns to glitter when the movie is marked seen */
 .pop-up {
   display: flex;
-  flex-direction: row;
-  position: fixed;
-  overflow: hidden;
-
-  width: 80%;
-  height: 80%;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-
-  border: 5px solid #ffffff;
-  background-color: #1a1a1a;
-  border-radius: 30px;
-  padding: 20px;
-  box-sizing: border-box;
-  z-index: 5;
-
-  align-items: stretch;
+  width: 100%;
+  max-width: 780px;
+  max-height: 100%;
+  padding: 8px;
+  border-radius: 4px;
+  background-color: var(--raised);
 }
 
 .pop-up.seen {
-  border: 5px solid transparent;
-  border-radius: 30px;
-  background:
-    linear-gradient(#1a1a1a, #1a1a1a) padding-box,
-    url('../assets/imgs/gold.jpg') border-box;
-  background-clip: padding-box, border-box;
-  overflow: hidden;
-}
-
-.pop-up-image {
-  width: auto;
-  max-width: 30%;
-  height: 100%;
-  border-top-left-radius: 20px;
-  border-bottom-left-radius: 20px;
-  border-right: 1px solid #444;
+  background: url('../assets/imgs/gold.jpg') center / 420px;
 }
 
 .pop-up-content {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
-  height: 100%;
-  width: 100%;
-  background-color: #2a2a2a;
-  padding: 6% 8%;
-  border-top-right-radius: 20px;
-  border-bottom-right-radius: 20px;
-  font-family: 'Raleway', sans-serif;
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 250px 1fr;
+  grid-template-areas:
+    'search search'
+    'poster details'
+    'poster controls';
+  grid-template-rows: auto auto 1fr;
+  column-gap: 28px;
+  padding: 24px;
   overflow-y: auto;
   overscroll-behavior: none;
-  flex: 1;
-}
-
-.pop-up-info-container {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  gap: 10px;
-}
-
-.pop-up-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(32px, 4vw, 52px);
-  font-weight: 400;
-  color: #ffd700;
-  margin: 0 0 4px 0;
-  letter-spacing: 2px;
-  line-height: 1.1;
-}
-
-.pop-up-info {
-  font-size: 14px;
-  color: #e0e0e0;
-  margin: 0;
-}
-
-.pop-up-error {
-  font-size: 14px;
-  color: #ff8a8a;
-  margin: 0;
-}
-
-.label {
-  font-weight: 600;
-  color: #9ca3af;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-right: 6px;
-}
-
-#imdb-link {
-  font-family: 'Raleway', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  color: #ffd700;
-  letter-spacing: 0.04em;
-}
-
-#imdb-link:hover {
-  color: #fff;
+  border-radius: 2px;
+  background-color: var(--panel);
 }
 
 .close-button {
   position: absolute;
-  right: 25px;
-  top: 10px;
-  height: 32px;
-  width: 32px;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
   border: none;
-  background: transparent;
-  color: #9ca3af;
-  font-size: 35px;
-  cursor: pointer;
+  background: none;
+  color: var(--text);
+  font-size: 30px;
+  line-height: 1;
 }
 
-.close-button:hover {
-  color: #ffd700;
+.movie-search {
+  display: flex;
+  grid-area: search;
+  gap: 8px;
+  padding-right: 36px;
 }
 
-/* ── USER CONTROLS ── */
-.user-controls {
+.movie-search input,
+.notes-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background-color: var(--page);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.movie-search input {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.movie-search ~ .pop-up-poster,
+.movie-search ~ .pop-up-details {
+  margin-top: 20px;
+}
+
+.pop-up-poster {
+  grid-area: poster;
+}
+
+.pop-up-details {
+  grid-area: details;
+  padding-right: 32px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.movie-search ~ .pop-up-details {
+  padding-right: 0;
+}
+
+.pop-up-details p {
+  margin: 0 0 8px;
+}
+
+.pop-up-details a {
+  color: var(--text);
+}
+
+.pop-up-title {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.pop-up-controls {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #3a3a3a;
+  grid-area: controls;
+  gap: 14px;
+  margin-top: 14px;
 }
 
 .control-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-}
-
-.control-row--notes {
-  align-items: flex-start;
+  gap: 12px;
 }
 
 .control-label {
-  font-family: 'Raleway', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #9ca3af;
-  min-width: 80px;
+  min-width: 92px;
+  color: var(--text-dim);
+  font-size: 16px;
 }
 
-/* Seen toggle */
 .toggle-group {
   display: flex;
-  gap: 6px;
 }
 
 .toggle-btn {
-  height: 32px;
-  min-width: 52px;
-  background-color: #1a1a1a;
-  color: #9ca3af;
-  border: 1px solid #444;
-  border-radius: 6px;
-  font-family: 'Raleway', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    color 0.2s,
-    background-color 0.2s;
+  min-width: 60px;
+  height: 36px;
+  border: 1px solid var(--text-dim);
+  background: none;
+  color: var(--text);
+  font-size: 16px;
 }
 
-.toggle-btn:hover {
-  border-color: #ffd700;
-  color: #ffd700;
+.toggle-btn:first-child {
+  border-right: none;
+  border-radius: 3px 0 0 3px;
 }
 
-.toggle-btn.active {
-  background-color: rgba(255, 215, 0, 0.12);
-  border-color: #ffd700;
-  color: #ffd700;
+.toggle-btn:last-child {
+  border-radius: 0 3px 3px 0;
 }
 
-/* Stars */
+.toggle-btn[aria-pressed='true'] {
+  background-color: var(--text);
+  color: var(--page);
+  font-weight: 600;
+}
 
-/* Stars */
 .star-buttons {
   display: flex;
-  gap: 4px;
+  margin-left: -4px;
 }
 
 .star-btn {
   position: relative;
-  background: none;
+  padding: 0 4px;
   border: none;
-  padding: 0;
-  cursor: pointer;
-  font-size: 1.6rem;
-  line-height: 1;
-  width: 1.6rem;
-  height: 1.6rem;
+  background: none;
+  font-size: 30px;
+  line-height: 40px;
 }
 
-/* base layer: gray empty star */
 .star-base {
-  color: #444;
   display: block;
-}
-
-/* gold overlay: absolutely positioned, overflows left to right */
-.star-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  color: #ffd700;
-  display: block;
-  white-space: nowrap;
+  color: var(--line);
 }
 
 .star-btn:hover .star-base {
-  color: #888;
+  color: var(--text-dim);
 }
 
-/* Notes */
+/* gold star, clipped to the left half for half ratings */
+.star-fill-area {
+  position: absolute;
+  inset: 0 4px;
+}
+
+.star-fill {
+  display: block;
+  overflow: hidden;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .notes-input {
-  flex: 1;
-  background-color: #1a1a1a;
-  border: 1px solid #444;
-  border-radius: 6px;
-  color: #e0e0e0;
-  font-family: 'Raleway', sans-serif;
-  font-size: 13px;
-  padding: 8px 10px;
+  min-height: 92px;
+  padding: 8px 12px;
+  line-height: 1.4;
   resize: vertical;
-  min-height: calc(4 * 1.5em + 16px);
-  transition: border-color 0.2s;
 }
 
-.notes-input::placeholder {
-  color: #555;
+.pop-up-error {
+  margin: 0;
+  color: #ffb4a8;
+  font-size: 16px;
 }
 
-.notes-input:focus {
-  outline: none;
-  border-color: #ffd700;
-  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.1);
-}
-
-/* Footer: save + delete */
 .controls-footer {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 18px;
 }
 
-.save-btn {
-  height: 34px;
-  padding: 0 20px;
-  background-color: #ffd700;
-  color: #1a1a1a;
-  border: none;
-  border-radius: 6px;
-  font-family: 'Raleway', sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.save-btn:hover {
-  background-color: #e6c200;
-}
-
-.save-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.delete-btn {
-  height: 34px;
-  padding: 0 16px;
-  background-color: transparent;
-  color: #9ca3af;
-  border: 1px solid #444;
-  border-radius: 6px;
-  font-family: 'Raleway', sans-serif;
-  font-size: 13px;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
-}
-
-.delete-btn:hover {
-  border-color: #e24b4a;
-  color: #e24b4a;
-}
-
-/* ── ADD MOVIE MODE ── */
-.new-movie-input-container {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin-bottom: 16px;
-}
-
-.new-movie-input-container input {
-  flex: 1;
-  background-color: #1a1a1a;
-  border: 1px solid #444;
-  color: #fff;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-family: 'Raleway', sans-serif;
-  font-size: 14px;
-}
-
-.new-movie-input-container input::placeholder {
-  color: #888;
-}
-
-.new-movie-input-container input:focus {
-  outline: none;
-  border-color: #ffd700;
-  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.15);
-  background-color: #1a1a1a;
-  color: #fff;
-}
-
-.new-movie-input-container button {
-  height: 38px;
-  min-width: 80px;
-  margin-left: 8px;
-  background-color: #1a1a1a;
-  color: #e0e0e0;
-  border: 1px solid #444;
-  border-radius: 6px;
-  font-family: 'Raleway', sans-serif;
-  font-size: 14px;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    background-color 0.2s;
-}
-
-.new-movie-input-container button:hover {
-  border-color: #ffd700;
-  background-color: #333;
+.controls-footer .button-primary {
+  min-width: 110px;
 }
 
 .add-movie-confirm-button {
-  margin-top: 20px;
-  padding: 8px 16px;
-  background-color: #1a1a1a;
-  color: #e0e0e0;
-  border: 1px solid #444;
-  border-radius: 6px;
-  font-family: 'Raleway', sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    background-color 0.2s,
-    color 0.2s;
+  align-self: flex-start;
 }
 
-.add-movie-confirm-button:hover {
-  border-color: #ffd700;
-  background-color: #333;
-  color: #fff;
-}
-
-/* ── RESPONSIVE ── */
-@media (max-width: 1000px) {
-  .pop-up-title {
-    font-size: 7vw;
-  }
-
-  .pop-up-info {
-    font-size: 3vw;
-  }
-
-  .pop-up-image {
-    display: none;
+@media (max-width: 700px) {
+  /* At the top, so the keyboard doesn't cover it */
+  .pop-up-backdrop {
+    align-items: flex-start;
+    padding: 0;
   }
 
   .pop-up-content {
-    border-radius: 20px;
+    grid-template-columns: 36% 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'search search'
+      'poster details'
+      'controls controls';
+    column-gap: 16px;
+    padding: 18px 16px;
   }
 
-  .pop-up {
-    padding: 30px;
+  .pop-up-title {
+    font-size: 24px;
   }
 
-  .control-label {
-    min-width: 60px;
+  .toggle-btn {
+    min-width: 72px;
+    height: 44px;
+  }
+
+  .star-btn {
+    font-size: 36px;
+    line-height: 44px;
+  }
+
+  .controls-footer .button-primary {
+    flex: 1;
+  }
+
+  .controls-footer .button-quiet {
+    padding: 0 16px;
+  }
+
+  .add-movie-confirm-button {
+    align-self: stretch;
   }
 }

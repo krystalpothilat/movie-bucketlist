@@ -100,8 +100,13 @@ const type = (element, value) =>
 
 const card = (title) => screen.queryByRole('img', { name: title });
 
+const listRow = (name) =>
+  screen
+    .getByText(name, { selector: '.list-panel-item-name' })
+    .closest('.list-panel-item');
+
 const deleteList = async (name) => {
-  const row = screen.getByText(name).closest('.list-panel-item');
+  const row = listRow(name);
   click(within(row).getByTitle('Edit'));
   click(screen.getByText('Delete'));
   click(screen.getByText('Confirm'));
@@ -110,8 +115,8 @@ const deleteList = async (name) => {
 const searchForMovie = async () => {
   click(screen.getByRole('button', { name: /add/i }));
   type(screen.getByPlaceholderText('Enter movie name'), 'scream');
-  click(screen.getByText('Submit'));
-  return screen.findByText('Add Movie', {
+  click(screen.getByText('Search'));
+  return screen.findByText('Add movie', {
     selector: '.add-movie-confirm-button',
   });
 };
@@ -229,11 +234,7 @@ test('with no lists, adding explains why; a new list is then selected', async ()
   type(screen.getByPlaceholderText('List name...'), 'Date Night');
   click(screen.getByText('Create'));
 
-  await waitFor(() =>
-    expect(
-      screen.getByText('Date Night').closest('.list-panel-item')
-    ).toHaveClass('active')
-  );
+  await waitFor(() => expect(listRow('Date Night')).toHaveClass('active'));
 });
 
 test('sorts by rating, with ties and unrated movies alphabetical', async () => {
@@ -254,13 +255,30 @@ test('sorts by rating, with ties and unrated movies alphabetical', async () => {
     'Alphabetical',
     'Your Rating',
   ]);
-  expect(screen.queryByText('Not rated')).toBeNull();
   type(select, 'rating');
-  expect(screen.getAllByText('Not rated')).toHaveLength(2);
+  expect(screen.getAllByLabelText(/^Rated/)).toHaveLength(3);
   expect(screen.getAllByLabelText('Rated 5 out of 5')).toHaveLength(2);
   expect(screen.getByLabelText('Rated 0.5 out of 5')).toBeInTheDocument();
   expect(titles()).toEqual(['Top A', 'Top B', 'Low', 'Unrated A', 'Unrated B']);
   type(select, 'alphabetical');
-  expect(screen.queryByText('Not rated')).toBeNull();
   expect(titles()).toEqual(['Low', 'Top A', 'Top B', 'Unrated A', 'Unrated B']);
+});
+
+test('counts seen movies, filters by seen, and says when nothing matches', async () => {
+  movies.l1 = [
+    { ...movie('1', 'Watched'), seen: true },
+    { ...movie('2', 'Unwatched'), seen: false },
+  ];
+  render(<HomePage />);
+  expect(await screen.findByText('1 of 2 seen')).toBeInTheDocument();
+
+  const filter = screen.getByLabelText('Seen');
+  type(filter, 'yes');
+  expect(card('Watched')).toBeInTheDocument();
+  expect(card('Unwatched')).toBeNull();
+  type(filter, '');
+  expect(card('Unwatched')).toBeInTheDocument();
+
+  type(screen.getByLabelText('Find a movie in this list'), 'zzz');
+  expect(screen.getByText(/No movies match/)).toBeInTheDocument();
 });

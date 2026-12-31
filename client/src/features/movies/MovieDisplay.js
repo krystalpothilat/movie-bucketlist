@@ -1,9 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import MovieCard from './MovieCard';
 import MoviePopUp from './MoviePopUp';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import '../../styles/MovieDisplay.css';
-import { imgs } from '../../assets/imgs';
 
 const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '');
 
@@ -109,25 +107,32 @@ const MovieDisplay = ({
     });
   };
 
+  const listMovies = moviesByList[selectedListId];
+  let emptyMessage = '';
+  if (listMovies?.length === 0) {
+    emptyMessage = 'This list is empty. Add a movie to start it.';
+  } else if (listMovies && currentMovies.length === 0) {
+    emptyMessage = 'No movies match. Try a different search or filter.';
+  }
+
   return (
     <div className="movie-display">
-      <div className="movie-display-grid row justify-content-center">
-        {currentMovies.map((movie, index) => (
-          <div
-            key={movie.movieId || movie.id}
-            className="col-12 col-sm-6 col-md-4 d-flex justify-content-center mb-4"
-          >
+      {emptyMessage && <p className="movie-display-empty">{emptyMessage}</p>}
+
+      <ul className="movie-wall">
+        {currentMovies.map((movie) => (
+          <li key={movie.movieId || movie.id}>
             <MovieCard
               title={movie.title}
-              image={movie.image || imgs.gray_temp_img}
+              image={movie.image}
               seen={movie.seen}
               rating={movie.rating}
               showRating={sortBy === 'rating'}
               onClick={() => handleCardClick(movie)}
             />
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <div id="pop-up-container" ref={popupRef}>
         {selectedMovie && (

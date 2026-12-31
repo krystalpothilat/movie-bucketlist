@@ -31,7 +31,7 @@ Tapping Seen changes the popup border as a preview, but nothing is saved until t
 ## Sorting
 
 - **Alphabetical:** by title. Always used while searching.
-- **Your Rating:** highest first, then unrated movies. Each card shows its stars, or "Not rated", underneath.
+- **Your Rating:** highest first, then unrated movies. Rated cards show their stars underneath.
 
 Ties are alphabetical. Movies imported from the old database have no rating, because the old rating was OMDb's score.
 

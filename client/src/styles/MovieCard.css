@@ -1,132 +1,80 @@
 .movie-card {
-  position: relative; /* needed for pseudo-element */
-  width: 250px;
-  height: 400px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 10px;
-  overflow: visible;
-  border: none;
-  box-shadow: 0 0 0 5px #fff;
-  cursor: pointer;
-  background-color: #fff;
-  box-sizing: border-box;
-  margin-bottom: 40px;
-}
-
-/* Gold outline when seen */
-.movie-card.seen::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: -6px;
-  right: -6px;
-  bottom: -6px;
-  border-radius: 16px;
-  background: url('../assets/imgs/gold.jpg') no-repeat center center;
-  background-size: cover;
-  z-index: 0;
-}
-
-/* Ensure card content sits above the gold outline */
-.movie-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.image-wrapper {
-  width: 100%;
-  height: 85%; /* taller image */
-  min-height: 85%;
-  background-color: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   display: block;
-  overflow: hidden;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  text-align: left;
 }
 
-.image-wrapper img {
-  width: 100%;
+/* Glitter means seen. The frame takes its room from the poster, so marking a
+   movie seen doesn't move the ones around it. */
+.poster-frame {
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: 3px;
+}
+
+.poster-frame .poster {
   height: 100%;
-  object-fit: cover;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
 }
 
-.card-body {
-  width: 100%;
-  height: 25%; /* less space for text */
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  padding: 0.25rem; /* smaller padding for smaller text */
-  background-color: #fff;
-  border-bottom-left-radius: 10px; /* round bottom-left */
-  border-bottom-right-radius: 10px; /* round bottom-right */
+.movie-card.seen .poster-frame {
+  padding: 7px;
+  background: url('../assets/imgs/gold.jpg') center / 260px;
 }
 
 .movie-title {
-  margin: 0;
-  font-size: 0.9rem; /* slightly smaller text */
-  line-height: 1.1;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: normal;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-/* Rating sits in the gap below the card, so cards don't move */
-.movie-card > .card-rating {
-  position: absolute;
-  top: calc(100% + 12px);
-  left: 0;
-  width: 100%;
-  margin: 0;
-  text-align: center;
-  font-size: 1.25rem;
-  line-height: 1;
+.movie-card:hover .movie-title {
+  text-decoration: underline;
 }
 
-.movie-card > .card-rating--unrated {
-  color: #9ca3af;
-  font-family: 'Raleway', sans-serif;
-  font-size: 0.85rem;
-  line-height: 1.25rem;
+.card-rating {
+  display: block;
+  margin-top: 3px;
+  font-size: 17px;
+  line-height: 20px;
 }
 
 .card-rating-stars {
   position: relative;
   display: inline-block;
-  color: #444;
+  color: var(--line);
   white-space: nowrap;
 }
 
+/* gold stars, clipped to the rating so halves work */
 .card-rating-fill {
   position: absolute;
   top: 0;
   left: 0;
   overflow: hidden;
-  color: #ffd700;
+  color: var(--gold);
 }
 
-/* ── Responsive ── */
-/* @media (max-width: 1000px) {
-  .movie-card {
-    width: 160px;
-    height: 270px;
+@media (max-width: 700px) {
+  .movie-card.seen .poster-frame {
+    padding: 5px;
   }
+
   .movie-title {
-    font-size: 0.8rem;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+
+  .poster-frame .poster--missing {
+    padding: 8px;
+    font-size: 19px;
   }
 }
-
-@media (max-width: 600px) {
-  .movie-card {
-    width: 275px;
-    height: 500px;
-  }
-  .movie-title {
-    font-size: 1rem;
-  }
-} */

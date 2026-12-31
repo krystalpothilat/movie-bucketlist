@@ -7,7 +7,6 @@ import {
 import '../styles/App.css';
 import HomePage from '../pages/HomePage.js';
 import LoginPage from '../pages/LoginPage.js';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import { AuthProvider, useAuth } from './AuthContext';
 
 const ProtectedRoute = ({ children }) => {

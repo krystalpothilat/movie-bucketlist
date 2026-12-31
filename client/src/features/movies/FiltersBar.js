@@ -1,285 +1,151 @@
-import React, { useState } from 'react';
+import React from 'react';
 import '../../styles/FiltersBar.css';
-import { icons } from '../../assets/icons';
 
 const SORT_OPTIONS = [
   { value: 'alphabetical', label: 'Alphabetical' },
   { value: 'rating', label: 'Your Rating' },
 ];
 
+const VIEWS = [
+  { value: 'grid', label: 'Movies' },
+  { value: 'wheel', label: 'Wheel' },
+];
+
+const getGenreLabel = (genreTypes) => {
+  if (genreTypes.length === 0) return 'Genre';
+  if (genreTypes.length === 1) return genreTypes[0];
+  return `${genreTypes.length} genres`;
+};
+
 export default function FiltersBar({
+  // LIST
+  listName,
+  movies,
+  listPanelOpen,
+  toggleListPanel,
+
   // VIEW
   viewType,
   setViewType,
-  setGridView,
-  setWheelDisplayView,
 
   // SORT
   sortBy,
   setSortBy,
-  handleSortTypeChange,
 
   // GENRES
   genres,
   genreTypes,
   handleGenreTypeChange,
-  handleGenreTypeTagChange,
   genreDropdownOpen,
   toggleGenreDropdown,
   genreReset,
   genreDropdownRef,
 
   // SEEN
-  options,
   seenToggle,
   setSeenToggle,
-  handleSeenToggleChange,
-  seenDropdownOpen,
-  toggleSeenDropdown,
-  seenDropdownRef,
-
-  // VIEW CONDITION
-  isWheelDisplayView,
-
-  // LOGIN CONTROLS
-  handleLogOut,
-  addMovieButtonClicked,
-
-  listPanelOpen,
-  toggleListPanel,
 }) {
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-
-  const closeMobileFilters = () => {
-    setMobileFiltersOpen(false);
-  };
+  const seenCount = movies?.filter((movie) => movie.seen).length;
 
   return (
-    <div className="filters-container">
-      {/* LEFT SIDE */}
-      <div className="filters-left">
-        {/* VIEW ICONS (always visible) */}
-        <div id="imgs-buttons-filters">
-          <button
-            className={`list-panel-toggle ${listPanelOpen ? 'active' : ''}`}
-            onClick={toggleListPanel}
-            title="My Lists"
+    <div className="toolbar">
+      <div className="toolbar-list">
+        <button
+          className="list-switcher"
+          onClick={toggleListPanel}
+          aria-expanded={listPanelOpen}
+          title="My lists"
+        >
+          <span className="list-switcher-name">{listName || 'My lists'}</span>
+          <svg
+            className="list-switcher-arrow"
+            width="14"
+            height="9"
+            viewBox="0 0 14 9"
+            aria-hidden="true"
           >
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
-              <rect y="3" width="18" height="2" rx="1" />
-              <rect y="8" width="18" height="2" rx="1" />
-              <rect y="13" width="18" height="2" rx="1" />
-            </svg>
+            <path d="M1 1l6 6 6-6" />
+          </svg>
+        </button>
+        {movies?.length > 0 && (
+          <p className="seen-count">
+            {seenCount} of {movies.length} seen
+          </p>
+        )}
+      </div>
+
+      <div className="view-switch">
+        {VIEWS.map((view) => (
+          <button
+            key={view.value}
+            className="view-switch-option"
+            aria-pressed={viewType === view.value}
+            onClick={() => setViewType(view.value)}
+          >
+            {view.label}
           </button>
-          <div className="iconWrapper">
-            <img
-              className={`filter-img ${viewType === 'grid' ? 'selected' : ''}`}
-              src={icons.gridIcon}
-              alt="grid view"
-              onClick={() => {
-                setViewType('grid');
-                setGridView?.();
-              }}
-            />
-          </div>
+        ))}
+      </div>
 
-          <div className="iconWrapper">
-            <img
-              className={`filter-img ${viewType === 'wheel' ? 'selected' : ''}`}
-              src={icons.wheelIcon}
-              alt="wheel selector"
-              onClick={() => {
-                setViewType('wheel');
-                setWheelDisplayView?.();
-              }}
-            />
-          </div>
-        </div>
+      {viewType !== 'wheel' && (
+        <div className="filters">
+          <select
+            id="sortBySelect"
+            className="filter-control"
+            aria-label="Sort by"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
 
-        {/* DESKTOP CONTROLS */}
-        {!isWheelDisplayView && (
-          <div className="filters-desktop">
-            {/* SORT */}
-            <select
-              id="sortBySelect"
-              className="form-select"
-              value={sortBy}
-              onChange={handleSortTypeChange}
+          <div className="genre-filter" ref={genreDropdownRef}>
+            <button
+              className="filter-control"
+              onClick={toggleGenreDropdown}
+              aria-expanded={genreDropdownOpen}
             >
-              <optgroup label="Sort By">
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+              {getGenreLabel(genreTypes)}
+            </button>
 
-            {/* GENRE */}
-            <div className="dropdown" ref={genreDropdownRef}>
-              <button
-                className="btn btn-secondary dropdown-toggle"
-                onClick={toggleGenreDropdown}
-              >
-                Genre
-              </button>
-
-              <div
-                className={`dropdown-menu${genreDropdownOpen ? ' show' : ''}`}
-              >
-                <button onClick={genreReset}>Reset</button>
-
+            {genreDropdownOpen && (
+              <div className="genre-menu">
                 {genres.map((genre) => (
-                  <div key={genre.value} className="form-check">
+                  <label key={genre.value} className="genre-option">
                     <input
-                      className="form-check-input"
                       type="checkbox"
                       value={genre.value}
                       checked={genreTypes.includes(genre.value)}
                       onChange={handleGenreTypeChange}
                     />
-                    <label className="form-check-label">{genre.label}</label>
-                  </div>
+                    {genre.label}
+                  </label>
                 ))}
+                <button
+                  className="genre-clear"
+                  onClick={genreReset}
+                  disabled={genreTypes.length === 0}
+                >
+                  Clear genres
+                </button>
               </div>
-            </div>
-
-            {/* SEEN */}
-            <div className="dropdown" ref={seenDropdownRef}>
-              <button
-                className="btn btn-secondary dropdown-toggle"
-                onClick={toggleSeenDropdown}
-              >
-                Seen
-              </button>
-
-              <div
-                className={`dropdown-menu${seenDropdownOpen ? ' show' : ''}`}
-              >
-                <button onClick={() => setSeenToggle(null)}>Reset</button>
-
-                {options.map((option) => (
-                  <div key={option.value} className="form-check">
-                    <input
-                      className="form-check-input"
-                      type="checkbox"
-                      value={option.value}
-                      checked={seenToggle === option.value}
-                      onChange={handleSeenToggleChange}
-                    />
-                    <label className="form-check-label">{option.label}</label>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* SELECTED GENRES */}
-            <div className="selected-genres-display">
-              {genreTypes.length > 0 &&
-                genreTypes.map((genre, index) => (
-                  <div className="genre-tags" key={index}>
-                    <button
-                      className="close-genre"
-                      onClick={() => handleGenreTypeTagChange(genre)}
-                    >
-                      x
-                    </button>
-                    <p className="genre-tag-name">{genre}</p>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* MOBILE FILTER BUTTON */}
-        {!isWheelDisplayView && (
-          <div className="filters-mobile">
-            <img
-              src={icons.filterIcon}
-              alt="filter panel"
-              className="filter-toggle-btn"
-              onClick={() => setMobileFiltersOpen((p) => !p)}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* RIGHT SIDE */}
-      <div className="filters-right">
-        <button
-          className="btn btn-secondary dropdown-toggle"
-          id="add-movie-button"
-          onClick={addMovieButtonClicked}
-        >
-          Add Movie
-        </button>
-
-        <button
-          className="btn btn-secondary dropdown-toggle"
-          id="admin-logout"
-          onClick={handleLogOut}
-        >
-          Log Out
-        </button>
-      </div>
-
-      {/* MOBILE FILTER POPUP */}
-      {mobileFiltersOpen && (
-        <div className="filters-popup">
-          {/* SORT */}
-          <div className="filters-section">
-            <button onClick={closeMobileFilters} className="filters-close-btn">
-              ×
-            </button>
-            <div className="filter-section-title">Order</div>
-
-            {SORT_OPTIONS.map((option) => (
-              <label key={option.value}>
-                <input
-                  type="checkbox"
-                  checked={sortBy === option.value}
-                  onChange={() => setSortBy(option.value)}
-                />
-                {option.label}
-              </label>
-            ))}
+            )}
           </div>
 
-          {/* SEEN */}
-          <div className="filters-section">
-            <div className="filter-section-title">Seen</div>
-            {options.map((opt) => (
-              <label key={opt.value}>
-                <input
-                  type="checkbox"
-                  checked={seenToggle === opt.value}
-                  onChange={handleSeenToggleChange}
-                  value={opt.value}
-                />
-                {opt.label}
-              </label>
-            ))}
-          </div>
-
-          {/* GENRE */}
-          <div className="filters-section">
-            <div className="filter-section-title">Genres</div>
-            <button className="filter-reset-btn" onClick={genreReset}>
-              Reset
-            </button>
-
-            {genres.map((g) => (
-              <label key={g.value}>
-                <input
-                  type="checkbox"
-                  value={g.value}
-                  checked={genreTypes.includes(g.value)}
-                  onChange={handleGenreTypeChange}
-                />
-                {g.label}
-              </label>
-            ))}
-          </div>
+          <select
+            className="filter-control"
+            aria-label="Seen"
+            value={seenToggle || ''}
+            onChange={(e) => setSeenToggle(e.target.value || null)}
+          >
+            <option value="">{seenToggle ? 'Show all' : 'Seen'}</option>
+            <option value="yes">Seen: Yes</option>
+            <option value="no">Seen: No</option>
+          </select>
         </div>
       )}
     </div>

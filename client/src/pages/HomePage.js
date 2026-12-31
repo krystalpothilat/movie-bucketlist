@@ -3,7 +3,6 @@ import MovieDisplay from '../features/movies/MovieDisplay';
 import MoviePopUp from '../features/movies/MoviePopUp';
 import WheelDisplay from '../features/wheels/WheelDisplay';
 import ListPanel from '../features/ListPanel';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import '../styles/HomePage.css';
 import Header from '../app/components/Header';
 import FiltersBar from '../features/movies/FiltersBar';
@@ -37,10 +36,8 @@ const HomePage = () => {
   const [sortBy, setSortType] = useState('alphabetical');
   const [genreTypes, setGenreTypes] = useState([]);
   const [genreDropdownOpen, setGenreDropdownOpen] = useState(false);
-  const [seenDropdownOpen, setSeenDropdownOpen] = useState(false);
   const [listPanelOpen, setListPanelOpen] = useState(false);
   const genreDropdownRef = useRef(null);
-  const seenDropdownRef = useRef(null);
   const popupRef = useRef(null);
   const [addMovieToggle, setAddMovieToggle] = useState(false);
   const [searchTitle, setSearchTitle] = useState('');
@@ -129,22 +126,20 @@ const HomePage = () => {
     else setSelectedListId(null);
   };
 
+  // Picking a list closes the panel, so the movies are in view
+  const openList = (listId, forceRefresh) => {
+    setListPanelOpen(false);
+    return handleSelectList(listId, forceRefresh);
+  };
+
+  const selectedList = lists.find((list) => list.id === selectedListId);
   const isWheelDisplayView = viewType === 'wheel';
-
-  const setGridView = () => setViewType('grid');
-  const setWheelDisplayView = () => setViewType('wheel');
-
-  const handleSortTypeChange = (e) => setSortType(e.target.value);
 
   const handleGenreTypeChange = (e) => {
     const genre = e.target.value;
     setGenreTypes((prev) =>
       prev.includes(genre) ? prev.filter((g) => g !== genre) : [...prev, genre]
     );
-  };
-
-  const handleGenreTypeTagChange = (genre) => {
-    setGenreTypes((prev) => prev.filter((g) => g !== genre));
   };
 
   const addMovieButtonClicked = () => {
@@ -154,22 +149,7 @@ const HomePage = () => {
     setAddMovieToggle(false);
   };
 
-  const handleSeenToggleChange = (event) => {
-    const { value } = event.target;
-    if (value === 'yes') {
-      setSeenToggle((prev) => (prev == null || prev === 'no' ? 'yes' : null));
-    } else if (value === 'no') {
-      setSeenToggle((prev) => (prev == null || prev === 'yes' ? 'no' : null));
-    }
-  };
-
-  const options = [
-    { value: 'yes', label: 'Yes' },
-    { value: 'no', label: 'No' },
-  ];
-
   const toggleGenreDropdown = () => setGenreDropdownOpen((prev) => !prev);
-  const toggleSeenDropdown = () => setSeenDropdownOpen((prev) => !prev);
   const genreReset = () => setGenreTypes([]);
 
   useEffect(() => {
@@ -179,12 +159,6 @@ const HomePage = () => {
         !genreDropdownRef.current.contains(event.target)
       ) {
         setGenreDropdownOpen(false);
-      }
-      if (
-        seenDropdownRef.current &&
-        !seenDropdownRef.current.contains(event.target)
-      ) {
-        setSeenDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -210,35 +184,28 @@ const HomePage = () => {
         searchTitle={searchTitle}
         onSearchChange={setSearchTitle}
         onClearSearch={() => setSearchTitle('')}
+        onAddMovie={addMovieButtonClicked}
+        onLogOut={handleLogOut}
       />
 
       <FiltersBar
+        listName={selectedList?.name}
+        movies={moviesByList[selectedListId]}
+        listPanelOpen={listPanelOpen}
+        toggleListPanel={() => setListPanelOpen((p) => !p)}
         viewType={viewType}
         setViewType={setViewType}
-        setGridView={setGridView}
-        setWheelDisplayView={setWheelDisplayView}
         sortBy={sortBy}
         setSortBy={setSortType}
-        handleSortTypeChange={handleSortTypeChange}
         genres={genres}
         genreTypes={genreTypes}
         handleGenreTypeChange={handleGenreTypeChange}
-        handleGenreTypeTagChange={handleGenreTypeTagChange}
         genreDropdownOpen={genreDropdownOpen}
         toggleGenreDropdown={toggleGenreDropdown}
         genreReset={genreReset}
         genreDropdownRef={genreDropdownRef}
-        options={options}
         seenToggle={seenToggle}
-        handleSeenToggleChange={handleSeenToggleChange}
-        seenDropdownOpen={seenDropdownOpen}
-        toggleSeenDropdown={toggleSeenDropdown}
-        seenDropdownRef={seenDropdownRef}
-        isWheelDisplayView={isWheelDisplayView}
-        handleLogOut={handleLogOut}
-        addMovieButtonClicked={addMovieButtonClicked}
-        listPanelOpen={listPanelOpen}
-        toggleListPanel={() => setListPanelOpen((p) => !p)}
+        setSeenToggle={setSeenToggle}
       />
 
       <div ref={popupRef}>
@@ -252,12 +219,12 @@ const HomePage = () => {
         )}
       </div>
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="main-area">
         <ListPanel
           isOpen={listPanelOpen}
           lists={lists}
           selectedListId={selectedListId}
-          onSelectList={handleSelectList}
+          onSelectList={openList}
           refreshLists={fetchLists}
           onListDeleted={handleListDeleted}
         />
@@ -286,10 +253,6 @@ const HomePage = () => {
       </div>
 
       <footer className="footer">
-        <p>
-          &copy; {new Date().getFullYear()} Movie Bucket List. All rights
-          reserved.
-        </p>
         <p>
           Created by{' '}
           <a

@@ -1,78 +1,85 @@
-/* ── HEADER ── */
 .header {
-  width: 100vw;
-  background-color: #1a1a1a;
-}
-
-/* ── TITLE + SEARCH ── */
-.titles {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  text-align: center; /* ensures multi-line titles are centered */
-  width: 100%; /* allows centering inside the container */
-  padding: 0 16px; /* side padding for small screens */
+  gap: 24px;
+  padding: 10px 24px;
+  background-color: var(--panel);
 }
 
 .title {
-  color: #ffd700;
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(60px, 8vw, 100px); /* scales with viewport */
   margin: 0;
-  padding: 0;
-  letter-spacing: 4px;
-  text-shadow: 0 2px 12px rgba(255, 215, 0, 0.3);
-  max-width: 90%; /* prevents overflow */
+  color: var(--gold);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 
-.search-bar-container {
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  margin-left: auto;
+}
+
+.search-input {
   width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 12px;
+  height: 36px;
+  padding: 0 36px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background-color: var(--page);
+  color: var(--text);
+  font-size: 15px;
 }
 
-.search-bar {
-  width: 85%;
-  background-color: #2a2a2a;
-  border: 1px solid #444;
-  color: #fff;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-family: 'Raleway', sans-serif;
-}
-
-.search-bar::placeholder {
-  color: #888;
-}
-
-.search-bar:focus {
-  outline: none;
-  border-color: #ffd700;
-  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.15);
-  background-color: #2a2a2a;
-  color: #fff;
-}
-
-#clear-search {
-  background-color: transparent;
+.search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36px;
+  height: 100%;
   border: none;
-  color: #888;
-  font-size: 20px;
-  cursor: pointer;
-  padding: 0 8px;
-  transition: color 0.2s;
-}
-
-.clearSearchBar {
   background: none;
-  border: none;
-  color: white;
-  font-weight: bold;
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
 }
 
-.clearSearchBar:hover {
-  color: #ffd700;
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (max-width: 700px) {
+  .header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 6px 14px 12px;
+  }
+
+  .title {
+    font-size: clamp(20px, 6.6vw, 28px);
+    letter-spacing: 0.5px;
+  }
+
+  .search {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .search-input {
+    height: 42px;
+    font-size: 16px; /* smaller text makes iPhones zoom in */
+  }
+
+  .header-actions .button-primary {
+    min-height: 36px;
+    padding: 0 12px;
+  }
 }

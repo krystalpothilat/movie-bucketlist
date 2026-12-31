@@ -4,7 +4,7 @@
   justify-content: center;
   align-items: center;
   background-color: #1a1a1a;
-  font-family: 'Raleway', sans-serif;
+  font-family: 'Barlow', sans-serif;
 }
 
 .admin-card {
@@ -46,7 +46,7 @@
   border-radius: 6px;
   color: #e0e0e0;
   padding: 0 10px;
-  font-family: 'Raleway', sans-serif;
+  font-family: 'Barlow', sans-serif;
   transition: border-color 0.2s;
 }
 
