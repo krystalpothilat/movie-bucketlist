@@ -53,7 +53,7 @@ router.get('/get-lists', async (req, res) => {
       lists.map(({ members, ...list }) => ({
         ...list,
         // The user's own role in the list
-        role: list.ownerId === req.user.id ? 'owner' : members[0]?.role,
+        role: list.ownerId === req.user.id ? 'admin' : members[0]?.role,
       }))
     );
   } catch (err) {
@@ -71,7 +71,7 @@ router.post('/create', async (req, res) => {
       data: {
         name,
         ownerId: req.user.id,
-        // Add creator as admin member
+        // The creator is the list's only admin
         members: {
           create: {
             userId: req.user.id,
@@ -379,7 +379,8 @@ router.patch('/:listId/members/:memberId/role', async (req, res) => {
   const { listId, memberId } = req.params;
   const { role } = req.body;
 
-  const validRoles = ['admin', 'editor', 'viewer'];
+  // Only the list's creator is an admin
+  const validRoles = ['editor', 'viewer'];
   if (!validRoles.includes(role)) {
     return res.status(400).send('Invalid role');
   }
@@ -392,7 +393,7 @@ router.patch('/:listId/members/:memberId/role', async (req, res) => {
 
     if (!list) return res.status(403).send('Only owner can manage permissions');
 
-    // The member has to belong to this list. The owner always stays an admin.
+    // The member has to belong to this list. The owner always stays the admin.
     const member = await prisma.listMember.findFirst({
       where: { id: memberId, listId, userId: { not: list.ownerId } },
     });
@@ -425,7 +426,7 @@ router.delete('/:listId/members/:memberId', async (req, res) => {
 
     if (!list) return res.status(403).send('Only owner can remove members');
 
-    // The member has to belong to this list. The owner always stays an admin.
+    // The member has to belong to this list. The owner always stays the admin.
     const member = await prisma.listMember.findFirst({
       where: { id: memberId, listId, userId: { not: list.ownerId } },
     });

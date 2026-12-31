@@ -25,7 +25,7 @@ export default function ListPanel({
 
   const shareList = lists.find((list) => list.id === shareListId);
   const listToDelete = lists.find((list) => list.id === deleteConfirmId);
-  const isLeaving = listToDelete?.role !== 'owner';
+  const isLeaving = listToDelete?.role !== 'admin';
 
   const showError = (place, text) => setError({ place, text });
   const errorFor = (place) =>
@@ -189,12 +189,12 @@ export default function ListPanel({
                 </button>
                 <button
                   className="button-quiet"
-                  aria-label={`${list.role === 'owner' ? 'Share' : 'People in'} ${list.name}`}
+                  aria-label={`${list.role === 'admin' ? 'Share' : 'People in'} ${list.name}`}
                   onClick={() => setShareListId(list.id)}
                 >
-                  {list.role === 'owner' ? 'Share' : 'People'}
+                  {list.role === 'admin' ? 'Share' : 'People'}
                 </button>
-                {list.role === 'owner' ? (
+                {list.role === 'admin' ? (
                   <button
                     className="button-quiet"
                     aria-label={`Edit ${list.name}`}

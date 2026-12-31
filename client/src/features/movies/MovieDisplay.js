@@ -11,6 +11,7 @@ const MovieDisplay = ({
   searchTitle,
   seenToggle,
   selectedListId,
+  canEdit,
   moviesByList,
   setMoviesByList,
   refreshMovies,
@@ -109,7 +110,9 @@ const MovieDisplay = ({
   const listMovies = moviesByList[selectedListId];
   let emptyMessage = '';
   if (listMovies?.length === 0) {
-    emptyMessage = 'This list is empty. Add a movie to start it.';
+    emptyMessage = canEdit
+      ? 'This list is empty. Add a movie to start it.'
+      : 'This list is empty.';
   } else if (listMovies && currentMovies.length === 0) {
     emptyMessage = 'No movies match. Try a different search or filter.';
   }
@@ -148,6 +151,7 @@ const MovieDisplay = ({
             onClose={handleClosePopUp}
             onUpdate={handleMovieUpdate}
             listId={selectedListId}
+            canDelete={canEdit}
             refreshMovies={refreshMovies}
           />
         )}

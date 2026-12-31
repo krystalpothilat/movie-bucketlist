@@ -35,8 +35,8 @@ const genres = [
   { value: 'Western', label: 'Western' },
 ];
 
-// Viewers can spin a list's wheels but not save them
-const WHEEL_EDITOR_ROLES = ['owner', 'admin', 'editor'];
+// Can change a list's movies and wheels. Viewers can only look and spin.
+const EDITOR_ROLES = ['admin', 'editor'];
 
 const HomePage = () => {
   const [viewType, setViewType] = useState('grid');
@@ -177,6 +177,8 @@ const HomePage = () => {
   };
 
   const selectedList = lists.find((list) => list.id === selectedListId);
+  const canEdit = (listId) =>
+    EDITOR_ROLES.includes(lists.find((list) => list.id === listId)?.role);
   const isWheelDisplayView = viewType === 'wheel';
 
   useEffect(() => {
@@ -244,7 +246,11 @@ const HomePage = () => {
 
   return (
     <div className={`main-content ${isWheelDisplayView ? 'wheel-open' : ''}`}>
-      <Header onAddMovie={addMovieButtonClicked} onLogOut={handleLogOut}>
+      <Header
+        canAddMovie={!selectedList || canEdit(selectedListId)}
+        onAddMovie={addMovieButtonClicked}
+        onLogOut={handleLogOut}
+      >
         {!isPhone && listSearch}
       </Header>
 
@@ -306,9 +312,7 @@ const HomePage = () => {
             >
               <WheelDisplay
                 listId={listId}
-                canSaveWheels={WHEEL_EDITOR_ROLES.includes(
-                  lists.find((list) => list.id === listId)?.role
-                )}
+                canEdit={canEdit(listId)}
                 allMovies={moviesByList[listId]}
                 allWheels={allWheels.filter((wheel) => wheel.listId === listId)}
                 setAllWheels={setAllWheels}
@@ -326,6 +330,7 @@ const HomePage = () => {
               searchTitle={searchTitle}
               seenToggle={seenToggle}
               selectedListId={selectedListId}
+              canEdit={canEdit(selectedListId)}
               moviesByList={moviesByList}
               setMoviesByList={setMoviesByList}
               refreshMovies={refreshMovies}

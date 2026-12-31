@@ -5,15 +5,14 @@ import { getErrorMessage } from '../app/utils/getErrorMessage';
 const ROLES = [
   { value: 'viewer', label: 'Viewer' },
   { value: 'editor', label: 'Editor' },
-  { value: 'admin', label: 'Admin' },
 ];
 
 const getName = ({ user }) => user.name || user.email || 'No name';
 
-// The owner manages the invite code and the people here. Everyone else only
+// The admin made the list, and manages the invite code and the people here. Everyone else only
 // sees who is in the list.
 export default function ShareDialog({ list, onClose }) {
-  const isOwner = list.role === 'owner';
+  const isAdmin = list.role === 'admin';
   const [joinCode, setJoinCode] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
   const [members, setMembers] = useState(null);
@@ -38,7 +37,7 @@ export default function ShareDialog({ list, onClose }) {
     let closed = false;
     const load = async () => {
       const [code, people] = await Promise.all([
-        isOwner &&
+        isAdmin &&
           send(
             'join-code',
             { method: 'POST' },
@@ -134,16 +133,16 @@ export default function ShareDialog({ list, onClose }) {
   );
 
   const renderMember = (member) => {
-    const isListOwner = member.userId === list.ownerId;
+    const isListAdmin = member.userId === list.ownerId;
     const name = getName(member);
 
-    if (!isOwner || isListOwner) {
+    if (!isAdmin || isListAdmin) {
       return (
         <li key={member.id}>
           <span className="list-member-name">{name}</span>
           <span className="list-member-role">
-            {isListOwner
-              ? 'Owner'
+            {isListAdmin
+              ? 'Admin'
               : ROLES.find(({ value }) => value === member.role)?.label}
           </span>
         </li>
@@ -189,11 +188,11 @@ export default function ShareDialog({ list, onClose }) {
         className="list-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={`${isOwner ? 'Share' : 'People in'} ${list.name}`}
+        aria-label={`${isAdmin ? 'Share' : 'People in'} ${list.name}`}
       >
-        <h2>{isOwner ? `Share ${list.name}` : `People in ${list.name}`}</h2>
+        <h2>{isAdmin ? `Share ${list.name}` : `People in ${list.name}`}</h2>
 
-        {isOwner && (
+        {isAdmin && (
           <>
             <p>Send this code to a friend. They enter it under My lists.</p>
             <div className="list-panel-actions">
@@ -232,12 +231,12 @@ export default function ShareDialog({ list, onClose }) {
 
         {members && (
           <>
-            {isOwner && <h3>In this list</h3>}
+            {isAdmin && <h3>In this list</h3>}
             <ul className="list-members">{members.map(renderMember)}</ul>
-            {isOwner && members.length > 1 && (
+            {isAdmin && members.length > 1 && (
               <p className="list-share-roles">
                 Viewers can look around and spin the wheels. Editors can also
-                save wheels. Admins can also add and delete movies.
+                add and remove movies and wheels.
               </p>
             )}
           </>

@@ -49,7 +49,7 @@ const WheelDisplay = ({
   allMovies = [],
   allWheels = [],
   listId,
-  canSaveWheels,
+  canEdit,
   setAllWheels,
   onAddToList,
 }) => {
@@ -72,7 +72,7 @@ const WheelDisplay = ({
   const savedVersion =
     savedWheels.find((saved) => saved.id === wheel.id) || NEW_WHEEL;
   // Someone who can't save has nothing to lose by leaving
-  const hasChanges = canSaveWheels && !isSameWheel(wheel, savedVersion);
+  const hasChanges = canEdit && !isSameWheel(wheel, savedVersion);
   const savableMovies = getSavableMovies(wheel);
   const hasTyped = savableMovies.length < wheel.movies.length;
   const canSave = hasChanges && savableMovies.length > 0 && !pendingAction;
@@ -288,7 +288,7 @@ const WheelDisplay = ({
         </button>
       </nav>
 
-      {canSaveWheels ? (
+      {canEdit ? (
         <div className="wheel-heading">
           <input
             type="text"
@@ -402,6 +402,7 @@ const WheelDisplay = ({
         onAdd={addMovies}
         onRemove={removeMovie}
         onClear={clearMovies}
+        canAddToList={canEdit}
         onAddToList={({ movieId, title }) =>
           onAddToList(title, (added) => replaceTyped(movieId, added))
         }

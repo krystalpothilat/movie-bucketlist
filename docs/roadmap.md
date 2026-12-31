@@ -15,7 +15,7 @@ Where the project stands and what comes next. Update this when a step is finishe
 - Movie and list bug fixes: missing posters, deleted items staying on screen, silent errors
 - Security review: closed gaps in sharing, sign-in and movie data
 - Wheels belong to a list, and everyone in the list can see them
-- Sharing: change roles, remove people, leave a list, and an invite code that stays the same
+- Sharing: viewer, editor and admin roles, remove people, leave a list, and an invite code that stays the same
 
 ## Next
 

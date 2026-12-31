@@ -31,7 +31,7 @@ Save and update send `{ name, listId, movies: [{ movieId, color }] }`. `listId` 
 
 A wheel belongs to the list that was open when it was saved. Only the open list's wheels show, and deleting the list deletes them. An unsaved wheel is still there after switching lists and back.
 
-Everyone in a shared list sees its wheels and can spin them or try changes. The owner, admins and editors can save, rename and delete them. Changes by others show after a reload.
+Everyone in a shared list sees its wheels and can spin them or try changes. The admin and editors can save, rename and delete them. Changes by others show after a reload.
 
 ## Code
 

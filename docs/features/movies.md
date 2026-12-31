@@ -5,12 +5,12 @@
 - `Movie` stores each movie once. `ListMovie` links it to a list.
 - Seen, rating and notes are in `UserMovieRating`. They belong to one user and one movie, so they are the same in every list that user has.
 
-| Action                   | Endpoint                            | Who can do it      |
-| ------------------------ | ----------------------------------- | ------------------ |
-| Load a list's movies     | `GET /api/lists/:listId/movies`     | Owner and members  |
-| Add a movie              | `POST /api/movies/add-movie`        | Admins             |
-| Delete from a list       | `POST /api/movies/delete-movie`     | Admins             |
-| Save seen, rating, notes | `POST /api/movies/update-user-data` | Admins and editors |
+| Action                   | Endpoint                            | Who can do it     |
+| ------------------------ | ----------------------------------- | ----------------- |
+| Load a list's movies     | `GET /api/lists/:listId/movies`     | Everyone in it    |
+| Add a movie              | `POST /api/movies/add-movie`        | Admin and editors |
+| Delete from a list       | `POST /api/movies/delete-movie`     | Admin and editors |
+| Save seen, rating, notes | `POST /api/movies/update-user-data` | Everyone in it    |
 
 ## Adding a movie
 

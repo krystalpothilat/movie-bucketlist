@@ -14,7 +14,7 @@ User ──owns──> List ──has──> ListMovie ──points to──> Mo
 
 - `Movie` is stored once and shared by everyone, so its details always come from TMDB, never from a user's request.
 - `UserMovieRating` belongs to one person. Members of a shared list never see each other's.
-- `ListMember` holds each person's role. The owner is also a member, as `admin`.
+- `ListMember` holds each person's role. The owner is also a member, as the only `admin`.
 
 ## Who can do what
 
@@ -22,6 +22,7 @@ The server checks this on every request. See [lists.md](lists.md) for the roles.
 
 - Not a member: no access to the list, its movies or its members.
 - Member: can open the list and save their own seen, rating and notes.
+- Editor: can also add and remove movies and wheels.
 - Owner only: rename, share, change roles, remove members, see members' emails.
 
 ## Other protections

@@ -3,7 +3,7 @@ const router = express.Router();
 
 const prisma = require('../lib/prisma');
 const { cleanText } = require('../lib/text');
-const { listsOpenTo, listsWithWheelsEditableBy } = require('../lib/listAccess');
+const { listsOpenTo, listsEditableBy } = require('../lib/listAccess');
 
 // Leaves out entries without a movie, and repeats of the same movie
 const toWheelMovies = (movies) => {
@@ -16,7 +16,7 @@ const toWheelMovies = (movies) => {
 
 const findEditableWheel = (wheelId, userId) =>
   prisma.wheel.findFirst({
-    where: { id: wheelId, list: listsWithWheelsEditableBy(userId) },
+    where: { id: wheelId, list: listsEditableBy(userId) },
   });
 
 // SAVE WHEEL
@@ -29,7 +29,7 @@ router.post('/save-wheel', async (req, res) => {
     const list = await prisma.list.findFirst({
       where: {
         id: cleanText(listId),
-        ...listsWithWheelsEditableBy(req.user.id),
+        ...listsEditableBy(req.user.id),
       },
     });
 

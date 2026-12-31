@@ -75,7 +75,7 @@ beforeEach(() => {
     if (url.includes('get-lists')) {
       return reply(
         lists.map((l) => ({
-          role: 'owner',
+          role: 'admin',
           ...l,
           _count: { movies: movies[l.id].length },
         }))
@@ -158,11 +158,11 @@ test('a deleted movie disappears and the popup closes', async () => {
 test('a refused delete keeps the movie and shows why', async () => {
   render(<HomePage />);
   click(await screen.findByRole('img', { name: 'Alien' }));
-  failWith = ['Only admins can delete movies', 403];
+  failWith = ['Only editors can delete movies', 403];
   click(screen.getByText('Delete'));
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Only admins can delete movies'
+    'Only editors can delete movies'
   );
   expect(screen.getByPlaceholderText('Add notes...')).toBeInTheDocument();
 });
@@ -383,4 +383,19 @@ test('deleting a list removes its wheels, and keeps the others', async () => {
 
   await waitFor(() => expect(shownWheelTabs()).toEqual(['Funny', 'New wheel']));
   expect(screen.queryByText('Scary wheel')).toBeNull();
+});
+
+test.each([
+  ['viewer', false],
+  ['editor', true],
+])('a %s sees the buttons to change movies: %s', async (role, canEdit) => {
+  lists[0].role = role;
+  render(<HomePage />);
+  const alien = await screen.findByRole('img', { name: 'Alien' });
+  const shown = (name) => screen.queryByRole('button', { name }) !== null;
+  expect(shown('Add movie')).toBe(canEdit);
+
+  click(alien);
+  expect(shown('Save')).toBe(true);
+  expect(shown('Delete')).toBe(canEdit);
 });

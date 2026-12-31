@@ -3,6 +3,7 @@ const router = express.Router();
 const prisma = require('../lib/prisma');
 const { searchMovies, getMovie } = require('../lib/tmdb');
 const { cleanText } = require('../lib/text');
+const { listsEditableBy } = require('../lib/listAccess');
 
 // Sources can disagree by a year on when a movie came out
 const isSameYear = (a, b) =>
@@ -23,6 +24,13 @@ async function findSavedMovie({ tmdbId, title, year }) {
   });
   return sameTitle.find((movie) => isSameYear(movie.year, year)) || null;
 }
+
+const canEditList = async (listId, userId) =>
+  Boolean(
+    await prisma.list.findFirst({
+      where: { id: listId, ...listsEditableBy(userId) },
+    })
+  );
 
 const MAX_NOTES_LENGTH = 5000;
 
@@ -117,24 +125,16 @@ router.get('/get-movies', async (req, res) => {
 router.post('/delete-movie', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
-  const { movieId, listId } = req.body;
+  const movieId = cleanText(req.body.movieId);
+  const listId = cleanText(req.body.listId);
+
+  if (!movieId || !listId) {
+    return res.status(400).send('movieId and listId required');
+  }
 
   try {
-    const member = await prisma.listMember.findUnique({
-      where: {
-        listId_userId: {
-          listId,
-          userId: req.user.id,
-        },
-      },
-    });
-
-    if (!member) {
-      return res.status(403).send('Not a member of this list');
-    }
-
-    if (member.role !== 'admin') {
-      return res.status(403).send('Only admins can delete movies');
+    if (!(await canEditList(listId, req.user.id))) {
+      return res.status(403).send('Only editors can delete movies');
     }
 
     await prisma.listMovie.delete({
@@ -231,21 +231,8 @@ router.post('/add-movie', async (req, res) => {
   }
 
   try {
-    const member = await prisma.listMember.findUnique({
-      where: {
-        listId_userId: {
-          listId,
-          userId: req.user.id,
-        },
-      },
-    });
-
-    if (!member) {
-      return res.status(403).send('Not a member of this list');
-    }
-
-    if (member.role !== 'admin') {
-      return res.status(403).send('Only admins can add movies');
+    if (!(await canEditList(listId, req.user.id))) {
+      return res.status(403).send('Only editors can add movies');
     }
 
     // Movies are shared by everyone, so the details come from TMDB and not

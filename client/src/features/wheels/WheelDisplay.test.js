@@ -20,13 +20,13 @@ const savedWheel = {
   movies: [{ id: 'wm1', movieId: 'm1', color: 0, movie: { title: 'Alien' } }],
 };
 
-const Wheel = ({ wheels, onAddToList, canSaveWheels = true }) => {
+const Wheel = ({ wheels, onAddToList, canEdit = true }) => {
   const [allWheels, setAllWheels] = useState(wheels);
   return (
     <WheelDisplay
       allMovies={allMovies}
       listId="l1"
-      canSaveWheels={canSaveWheels}
+      canEdit={canEdit}
       allWheels={allWheels}
       setAllWheels={setAllWheels}
       onAddToList={onAddToList}
@@ -285,7 +285,7 @@ test('stops clearly inside the winning slice, and only animates a spin', () => {
 });
 
 test('someone who can only view can spin, but gets no save or delete', () => {
-  render(<Wheel wheels={[savedWheel]} canSaveWheels={false} />);
+  render(<Wheel wheels={[savedWheel]} canEdit={false} />);
   expect(slices()).toEqual(['Alien']);
   expect(screen.queryByLabelText('Wheel name')).toBeNull();
   expect(screen.queryByText('Save')).toBeNull();

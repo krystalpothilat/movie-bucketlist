@@ -3,6 +3,7 @@ import '../../styles/MoviePopUp.css';
 import MovieSearch from './MovieSearch';
 import Poster from './Poster';
 import { ApiFetch } from '../../app/utils/ApiFetch';
+import { getErrorMessage } from '../../app/utils/getErrorMessage';
 
 const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
   // full, half, or empty
@@ -33,15 +34,12 @@ const Star = ({ star, currentRating, onClick, onDoubleClick }) => {
   );
 };
 
-// 4xx responses carry a message meant for the user; 5xx ones do not
-const getErrorMessage = async (response, fallback) =>
-  response.status < 500 ? (await response.text()) || fallback : fallback;
-
 const MoviePopUp = ({
   title,
   movieId,
   image,
   listId,
+  canDelete,
   refreshMovies,
   description,
   genre,
@@ -309,13 +307,15 @@ const MoviePopUp = ({
                 >
                   {pendingAction === 'save' ? 'Saving...' : 'Save'}
                 </button>
-                <button
-                  className="button-quiet"
-                  onClick={deleteMovie}
-                  disabled={Boolean(pendingAction)}
-                >
-                  {pendingAction === 'delete' ? 'Deleting...' : 'Delete'}
-                </button>
+                {canDelete && (
+                  <button
+                    className="button-quiet"
+                    onClick={deleteMovie}
+                    disabled={Boolean(pendingAction)}
+                  >
+                    {pendingAction === 'delete' ? 'Deleting...' : 'Delete'}
+                  </button>
+                )}
               </div>
             )}
 

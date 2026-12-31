@@ -28,6 +28,7 @@ const WheelPicker = ({
   onAdd,
   onRemove,
   onClear,
+  canAddToList,
   onAddToList,
   isOpen,
   onClose,
@@ -93,7 +94,7 @@ const WheelPicker = ({
             {sortByTitle(wheelMovies).map((movie) => (
               <li key={movie.movieId}>
                 <span className="wheel-on-title">{movie.title}</span>
-                {movie.isTyped && (
+                {movie.isTyped && canAddToList && (
                   <button
                     className="button-quiet wheel-add-to-list"
                     aria-label={`Add ${movie.title} to list`}
