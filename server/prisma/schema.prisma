@@ -101,9 +101,11 @@ model Wheel {
   id        String       @id @default(cuid())
   name      String
   createdAt DateTime     @default(now())
-  listId    String?
-  list      List?        @relation(fields: [listId], references: [id])
+  listId    String
+  list      List         @relation(fields: [listId], references: [id], onDelete: Cascade)
   movies    WheelMovie[]
+
+  @@index([listId])
 }
 
 model WheelMovie {
@@ -114,17 +116,6 @@ model WheelMovie {
   wheel   Wheel  @relation(fields: [wheelId], references: [id], onDelete: Cascade)
   movie   Movie  @relation(fields: [movieId], references: [id])
 
+  @@unique([wheelId, movieId])
   @@index([movieId])
-}
-
-// Matches connect-pg-simple's expected shape exactly — this table is now
-// created/tracked by Prisma migrations instead of the library's runtime
-// createTableIfMissing, which is what caused the earlier drift-reset incident.
-model Session {
-  sid    String   @id @db.VarChar
-  sess   Json
-  expire DateTime @db.Timestamp(6)
-
-  @@index([expire], map: "IDX_session_expire")
-  @@map("session")
 }

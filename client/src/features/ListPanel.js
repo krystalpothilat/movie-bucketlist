@@ -311,8 +311,9 @@ export default function ListPanel({
           >
             <h2>Delete this list?</h2>
             <p>
-              If you made this list, it’s deleted for everyone in it. If someone
-              shared it with you, you just leave it. You can’t undo this.
+              If you made this list, it’s deleted for everyone in it, along with
+              its wheels. If someone shared it with you, you just leave it. You
+              can’t undo this.
             </p>
             {errorFor('delete')}
             <div className="list-panel-actions">
@@ -367,7 +368,9 @@ export default function ListPanel({
                 <ul className="list-members">
                   {listMembers.map((member) => (
                     <li key={member.id}>
-                      <span>{member.user.name || member.user.email}</span>
+                      <span>
+                        {member.user.name || member.user.email || 'No name'}
+                      </span>
                       <span className="list-member-role">{member.role}</span>
                     </li>
                   ))}

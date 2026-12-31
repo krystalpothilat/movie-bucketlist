@@ -96,7 +96,7 @@ const MoviePopUp = ({
     try {
       const res = await ApiFetch('/api/movies/update-user-data', {
         method: 'POST',
-        body: JSON.stringify({ movieId, listId, ...updates }),
+        body: JSON.stringify({ movieId, ...updates }),
       });
       if (res.ok) {
         onUpdate?.(movieId, updates);
@@ -153,10 +153,6 @@ const MoviePopUp = ({
         method: 'POST',
         body: JSON.stringify({
           tmdbId: newMovie.tmdbId,
-          title: newMovie.title,
-          poster: newMovie.poster,
-          genre: newMovie.genre,
-          year: newMovie.year,
           listId,
         }),
       });

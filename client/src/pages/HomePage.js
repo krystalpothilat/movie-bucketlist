@@ -49,6 +49,7 @@ const HomePage = () => {
   const [searchTitle, setSearchTitle] = useState('');
   const [seenToggle, setSeenToggle] = useState(null);
   const [allWheels, setAllWheels] = useState([]);
+  const [wheelViewKey, setWheelViewKey] = useState(0);
   const [lists, setLists] = useState([]);
   const [listsLoaded, setListsLoaded] = useState(false);
   const [selectedListId, setSelectedListId] = useState(null);
@@ -147,6 +148,13 @@ const HomePage = () => {
     const remaining = lists.filter((list) => list.id !== deletedId);
     setLists(remaining);
     setMoviesByList(({ [deletedId]: removed, ...rest }) => rest);
+
+    // Its wheels are gone too, so start the wheel view over
+    const keptWheels = allWheels.filter((wheel) => wheel.listId !== deletedId);
+    if (keptWheels.length < allWheels.length) {
+      setAllWheels(keptWheels);
+      setWheelViewKey((prev) => prev + 1);
+    }
 
     if (selectedListId !== deletedId) return;
     if (remaining.length > 0) handleSelectList(remaining[0].id);
@@ -280,6 +288,8 @@ const HomePage = () => {
           {wheelOpened && (
             <div className="wheel-page" hidden={!isWheelDisplayView}>
               <WheelDisplay
+                key={wheelViewKey}
+                listId={selectedListId}
                 allMovies={moviesByList[selectedListId]}
                 allWheels={allWheels}
                 setAllWheels={setAllWheels}

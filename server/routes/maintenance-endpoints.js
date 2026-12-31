@@ -3,7 +3,8 @@ const router = express.Router();
 const prisma = require('../lib/prisma');
 
 router.get('/keepalive', async (req, res) => {
-  if (req.headers['x-api-key'] !== process.env.KEEP_ALIVE_SECRET) {
+  const secret = process.env.KEEP_ALIVE_SECRET;
+  if (!secret || req.headers['x-api-key'] !== secret) {
     return res.sendStatus(401);
   }
 

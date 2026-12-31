@@ -17,6 +17,7 @@ const authRoutes = require('./routes/auth-endpoints.js');
 const listRoutes = require('./routes/list-endpoints');
 const maintenanceRoutes = require('./routes/maintenance-endpoints');
 
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 app.use(
@@ -34,11 +35,6 @@ app.use(express.static(path.join(__dirname, '../client/public')));
 app.use(passport.initialize());
 app.use(attachUser);
 
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).send('Something went wrong!');
-});
-
 prisma
   .$connect()
   .then(() => console.log('Connected to Postgres via Prisma'))
@@ -52,6 +48,12 @@ app.use('/maintenance', maintenanceRoutes);
 
 app.use('/', (req, res) => {
   res.send('Server is running');
+});
+
+// Last, so it catches errors from everything above
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).send('Something went wrong!');
 });
 
 app.listen(PORT, () => {

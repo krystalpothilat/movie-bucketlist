@@ -25,11 +25,11 @@ Changing the movies during a spin cancels the spin. Opening another wheel with u
 | Update a wheel   | `POST /api/wheels/update-wheel/:id`   |
 | Delete a wheel   | `DELETE /api/wheels/delete-wheel/:id` |
 
-Save and update send `{ name, movies: [{ movieId, color }] }`. Entries without a `movieId` are ignored. Update replaces all the wheel's movies in one transaction.
+Save and update send `{ name, listId, movies: [{ movieId, color }] }`. `listId` only matters for a new wheel. Entries without a `movieId` are ignored. Update replaces all the wheel's movies in one transaction.
 
-## Known limit
+## Wheels and lists
 
-A wheel belongs to a list, not directly to a user, and new wheels are attached to one of the lists the user owns. If that list is deleted, the wheel stays in the database but no longer appears in the app.
+A new wheel belongs to the list that is open when it is saved, and is deleted with that list. In a list someone else shared, it goes in the user's own first list instead. All of a user's wheels still show, whichever list is open.
 
 ## Code
 

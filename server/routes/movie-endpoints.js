@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const prisma = require('../lib/prisma');
-const { searchMovies } = require('../lib/tmdb');
+const { searchMovies, getMovie } = require('../lib/tmdb');
+const { cleanText } = require('../lib/text');
 
 // Sources can disagree by a year on when a movie came out
 const isSameYear = (a, b) =>
@@ -22,6 +23,14 @@ async function findSavedMovie({ tmdbId, title, year }) {
   });
   return sameTitle.find((movie) => isSameYear(movie.year, year)) || null;
 }
+
+const MAX_NOTES_LENGTH = 5000;
+
+// 0.5 to 5 in half stars, or null to clear it
+const isValidRating = (rating) =>
+  rating === undefined ||
+  rating === null ||
+  (Number.isInteger(rating * 2) && rating >= 0.5 && rating <= 5);
 
 // SEARCH FOR MOVIES TO ADD
 router.get('/search', async (req, res) => {
@@ -152,33 +161,33 @@ router.post('/delete-movie', async (req, res) => {
 router.post('/update-user-data', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
-  const { movieId, rating, seen, notes, listId } = req.body;
+  const { movieId, rating, seen, notes } = req.body;
 
-  if (!movieId) {
-    return res.status(400).send('movieId required');
+  if (!cleanText(movieId)) return res.status(400).send('movieId required');
+  if (!isValidRating(rating)) return res.status(400).send('Invalid rating');
+  if (seen !== undefined && typeof seen !== 'boolean') {
+    return res.status(400).send('Invalid seen value');
+  }
+  if (notes && (typeof notes !== 'string' || notes.length > MAX_NOTES_LENGTH)) {
+    return res.status(400).send('Notes are too long');
   }
 
   try {
-    if (listId) {
-      const member = await prisma.listMember.findUnique({
-        where: {
-          listId_userId: {
-            listId,
-            userId: req.user.id,
-          },
+    // Seen, rating and notes are the user's own, so any role can save them,
+    // for movies in a list they can open
+    const inOwnList = await prisma.listMovie.findFirst({
+      where: {
+        movieId,
+        list: {
+          OR: [
+            { ownerId: req.user.id },
+            { members: { some: { userId: req.user.id } } },
+          ],
         },
-      });
-
-      if (!member) {
-        return res.status(403).send('Not a member of this list');
-      }
-
-      if (member.role === 'viewer') {
-        return res
-          .status(403)
-          .send('You do not have permission to edit movies');
-      }
-    }
+      },
+    });
+    if (!inOwnList)
+      return res.status(403).send('This movie is not in your lists');
 
     const result = await prisma.userMovieRating.upsert({
       where: {
@@ -214,10 +223,11 @@ router.post('/update-user-data', async (req, res) => {
 router.post('/add-movie', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
-  const { title, poster, genre, year, listId, tmdbId } = req.body;
+  const listId = cleanText(req.body.listId);
+  const tmdbId = cleanText(req.body.tmdbId);
 
-  if (!title?.trim() || !listId?.trim()) {
-    return res.status(400).send('Title and listId required');
+  if (!listId || !/^\d+$/.test(tmdbId)) {
+    return res.status(400).send('tmdbId and listId required');
   }
 
   try {
@@ -238,27 +248,39 @@ router.post('/add-movie', async (req, res) => {
       return res.status(403).send('Only admins can add movies');
     }
 
+    // Movies are shared by everyone, so the details come from TMDB and not
+    // from the request
+    let details;
+    try {
+      details = await getMovie(tmdbId);
+    } catch (err) {
+      console.error('Error loading movie:', err.message);
+      return res.status(502).send('Movie details are unavailable');
+    }
+    if (!details) return res.status(404).send('Movie not found');
+    const { title, poster, genre, year } = details;
+
     // Reuse the saved movie and fill in what it is missing, or create it
-    let movie = await findSavedMovie({ tmdbId, title: title.trim(), year });
+    let movie = await findSavedMovie({ tmdbId, title, year });
 
     if (movie) {
       movie = await prisma.movie.update({
         where: { id: movie.id },
         data: {
-          tmdbId: movie.tmdbId || tmdbId || null,
+          tmdbId: movie.tmdbId || tmdbId,
           poster: movie.poster || poster || null,
-          genre: movie.genre.length > 0 ? movie.genre : genre || [],
+          genre: movie.genre.length > 0 ? movie.genre : genre,
           year: movie.year || year || null,
         },
       });
     } else {
       movie = await prisma.movie.create({
         data: {
-          title: title.trim(),
+          title,
           poster: poster || null,
-          genre: genre || [],
+          genre,
           year: year || null,
-          tmdbId: tmdbId || null,
+          tmdbId,
         },
       });
     }

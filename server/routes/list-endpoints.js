@@ -1,18 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const prisma = require('../lib/prisma');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { hashJoinCode, generateJoinCode } = require('../lib/joinCode');
+const { joinCodeLimiter } = require('../lib/rateLimits');
+const { cleanText } = require('../lib/text');
 
-// Limits brute-force guessing of join codes: 10 attempts per user per 15 min
-const joinCodeLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip),
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: 'Too many join attempts. Please try again later.',
-});
+// What the app gets to see. Leaves out joinCodeHash.
+const LIST_FIELDS = {
+  id: true,
+  name: true,
+  ownerId: true,
+  isShared: true,
+  createdAt: true,
+  _count: { select: { movies: true, members: true } },
+};
 
 // GET ALL LISTS FOR USER
 router.get('/get-lists', async (req, res) => {
@@ -25,26 +26,24 @@ router.get('/get-lists', async (req, res) => {
           { members: { some: { userId: req.user.id } } },
         ],
       },
-      include: {
-        _count: { select: { movies: true, members: true } },
-      },
+      select: LIST_FIELDS,
       orderBy: { createdAt: 'asc' },
     });
     res.json(lists);
   } catch (err) {
-    res.status(500).send('Error fetching lists: ' + err.message);
+    res.status(500).send('Error fetching lists');
   }
 });
 
 // CREATE LIST
 router.post('/create', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
-  const { name } = req.body;
-  if (!name?.trim()) return res.status(400).send('Name required');
+  const name = cleanText(req.body.name);
+  if (!name) return res.status(400).send('Name required');
   try {
     const list = await prisma.list.create({
       data: {
-        name: name.trim(),
+        name,
         ownerId: req.user.id,
         // Add creator as admin member
         members: {
@@ -54,13 +53,11 @@ router.post('/create', async (req, res) => {
           },
         },
       },
-      include: {
-        _count: { select: { movies: true } },
-      },
+      select: LIST_FIELDS,
     });
     res.status(201).json(list);
   } catch (err) {
-    res.status(500).send('Error creating list: ' + err.message);
+    res.status(500).send('Error creating list');
   }
 });
 
@@ -143,7 +140,7 @@ router.get('/:listId/movies', async (req, res) => {
   } catch (err) {
     console.error('Error fetching list movies:', err);
 
-    res.status(500).send('Error fetching list movies: ' + err.message);
+    res.status(500).send('Error fetching list movies');
   }
 });
 
@@ -151,9 +148,9 @@ router.get('/:listId/movies', async (req, res) => {
 router.patch('/:listId', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
   const { listId } = req.params;
-  const { name } = req.body;
+  const name = cleanText(req.body.name);
 
-  if (!name?.trim()) return res.status(400).send('Name required');
+  if (!name) return res.status(400).send('Name required');
 
   try {
     // Check if user is owner (only owner can edit)
@@ -170,17 +167,15 @@ router.patch('/:listId', async (req, res) => {
 
     const updated = await prisma.list.update({
       where: { id: listId },
-      data: { name: name.trim() },
-      include: {
-        _count: { select: { movies: true, members: true } },
-      },
+      data: { name },
+      select: LIST_FIELDS,
     });
 
     console.log(`List ${listId} updated by owner ${req.user.id}`);
     res.json(updated);
   } catch (err) {
     console.error('Error updating list:', err.message);
-    res.status(500).send('Error updating list: ' + err.message);
+    res.status(500).send('Error updating list');
   }
 });
 
@@ -228,11 +223,9 @@ router.delete('/:listId', async (req, res) => {
     res.json({ success: true, action: 'user_removed' });
   } catch (err) {
     console.error('Error deleting list:', err.message);
-    res.status(500).send('Error deleting list: ' + err.message);
+    res.status(500).send('Error deleting list');
   }
 });
-
-module.exports = router;
 
 // GENERATE JOIN CODE
 router.post('/:listId/generate-code', async (req, res) => {
@@ -261,16 +254,16 @@ router.post('/:listId/generate-code', async (req, res) => {
     res.json({ joinCode });
   } catch (err) {
     console.error('Error generating code:', err.message);
-    res.status(500).send('Error generating code: ' + err.message);
+    res.status(500).send('Error generating code');
   }
 });
 
 // JOIN LIST BY CODE
 router.post('/join-by-code', joinCodeLimiter, async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
-  const { joinCode } = req.body;
+  const joinCode = cleanText(req.body.joinCode);
 
-  if (!joinCode?.trim()) return res.status(400).send('Code required');
+  if (!joinCode) return res.status(400).send('Code required');
 
   try {
     // Deterministic hash -> direct lookup on the unique index, O(1)
@@ -308,7 +301,7 @@ router.post('/join-by-code', joinCodeLimiter, async (req, res) => {
     });
   } catch (err) {
     console.error('Error joining list:', err.message);
-    res.status(500).send('Error joining list: ' + err.message);
+    res.status(500).send('Error joining list');
   }
 });
 
@@ -337,14 +330,21 @@ router.get('/:listId/members', async (req, res) => {
       orderBy: { joinedAt: 'asc' },
     });
 
-    res.json(members);
+    // Only the owner sees everyone's email
+    const isOwner = list.ownerId === req.user.id;
+    res.json(
+      members.map(({ user, ...member }) => ({
+        ...member,
+        user: isOwner ? user : { name: user.name },
+      }))
+    );
   } catch (err) {
     console.error('Error fetching members:', err.message);
-    res.status(500).send('Error fetching members: ' + err.message);
+    res.status(500).send('Error fetching members');
   }
 });
 
-// UPDATE MEMBER ROLE (admin only)
+// UPDATE MEMBER ROLE (owner only)
 router.patch('/:listId/members/:memberId/role', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
   const { listId, memberId } = req.params;
@@ -356,12 +356,18 @@ router.patch('/:listId/members/:memberId/role', async (req, res) => {
   }
 
   try {
-    // Check if requester is admin of list
+    // Check if requester owns the list
     const list = await prisma.list.findFirst({
       where: { id: listId, ownerId: req.user.id },
     });
 
     if (!list) return res.status(403).send('Only owner can manage permissions');
+
+    // The member has to belong to this list. The owner always stays an admin.
+    const member = await prisma.listMember.findFirst({
+      where: { id: memberId, listId, userId: { not: list.ownerId } },
+    });
+    if (!member) return res.status(404).send('Member not found');
 
     const updated = await prisma.listMember.update({
       where: { id: memberId },
@@ -373,22 +379,28 @@ router.patch('/:listId/members/:memberId/role', async (req, res) => {
     res.json(updated);
   } catch (err) {
     console.error('Error updating member role:', err.message);
-    res.status(500).send('Error updating member role: ' + err.message);
+    res.status(500).send('Error updating member role');
   }
 });
 
-// REMOVE MEMBER FROM LIST (admin only)
+// REMOVE MEMBER FROM LIST (owner only)
 router.delete('/:listId/members/:memberId', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
   const { listId, memberId } = req.params;
 
   try {
-    // Check if requester is admin of list
+    // Check if requester owns the list
     const list = await prisma.list.findFirst({
       where: { id: listId, ownerId: req.user.id },
     });
 
     if (!list) return res.status(403).send('Only owner can remove members');
+
+    // The member has to belong to this list. The owner always stays an admin.
+    const member = await prisma.listMember.findFirst({
+      where: { id: memberId, listId, userId: { not: list.ownerId } },
+    });
+    if (!member) return res.status(404).send('Member not found');
 
     await prisma.listMember.delete({
       where: { id: memberId },
@@ -398,6 +410,8 @@ router.delete('/:listId/members/:memberId', async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error('Error removing member:', err.message);
-    res.status(500).send('Error removing member: ' + err.message);
+    res.status(500).send('Error removing member');
   }
 });
+
+module.exports = router;

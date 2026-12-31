@@ -16,7 +16,7 @@
 
 | Role     | View movies | Save own seen, rating, notes | Add and delete movies |
 | -------- | ----------- | ---------------------------- | --------------------- |
-| `viewer` | Yes         | No                           | No                    |
+| `viewer` | Yes         | Yes                          | No                    |
 | `editor` | Yes         | Yes                          | No                    |
 | `admin`  | Yes         | Yes                          | Yes                   |
 

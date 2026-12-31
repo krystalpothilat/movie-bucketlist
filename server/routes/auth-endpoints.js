@@ -5,6 +5,11 @@ const bcrypt = require('bcrypt');
 const prisma = require('../lib/prisma');
 const { signToken } = require('../lib/jwt');
 const CLIENT_URL = require('../lib/clientUrl');
+const { cleanText } = require('../lib/text');
+const { loginLimiter, registerLimiter } = require('../lib/rateLimits');
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 8;
 
 // Google OAuth
 router.get(
@@ -25,12 +30,13 @@ router.get(
   (req, res) => {
     const token = signToken(req.user);
 
-    res.redirect(`${CLIENT_URL}/?token=${token}`);
+    // After a #, so the token never reaches server logs
+    res.redirect(`${CLIENT_URL}/#token=${token}`);
   }
 );
 
 // Password login
-router.post('/login', (req, res, next) => {
+router.post('/login', loginLimiter, (req, res, next) => {
   passport.authenticate('local', { session: false }, (err, user, info) => {
     if (err)
       return res.status(500).json({ success: false, message: 'Server error.' });
@@ -56,8 +62,22 @@ router.post('/login', (req, res, next) => {
 });
 
 // Password register
-router.post('/register', async (req, res) => {
-  const { email, name, password } = req.body;
+router.post('/register', registerLimiter, async (req, res) => {
+  const { password } = req.body;
+  const email = cleanText(req.body.email).toLowerCase();
+  const name = cleanText(req.body.name);
+
+  if (!EMAIL_PATTERN.test(email)) {
+    return res
+      .status(400)
+      .json({ success: false, message: 'Enter a valid email address.' });
+  }
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({
+      success: false,
+      message: `Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`,
+    });
+  }
 
   try {
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -95,7 +115,7 @@ router.post('/register', async (req, res) => {
       },
     });
   } catch (err) {
-    console.error(err);
+    console.error('Error registering:', err);
     res.status(500).json({ success: false });
   }
 });

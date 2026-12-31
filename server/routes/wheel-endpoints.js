@@ -2,19 +2,32 @@ const express = require('express');
 const router = express.Router();
 
 const prisma = require('../lib/prisma');
+const { cleanText } = require('../lib/text');
+
+// Leaves out entries without a movie, and repeats of the same movie
+const toWheelMovies = (movies) => {
+  const byId = new Map();
+  (movies || []).forEach(({ movieId, color }) => {
+    if (movieId && !byId.has(movieId)) byId.set(movieId, { movieId, color });
+  });
+  return [...byId.values()];
+};
 
 // SAVE WHEEL
 router.post('/save-wheel', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
   try {
-    const { name, movies } = req.body;
+    const { name, movies, listId } = req.body;
 
-    let list = await prisma.list.findFirst({
-      where: {
-        ownerId: req.user.id,
-      },
+    // The list that is open in the app. Someone else's shared list can't hold
+    // the user's wheels yet, so then it goes in their own first list.
+    const ownLists = await prisma.list.findMany({
+      where: { ownerId: req.user.id },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
     });
+    let list = ownLists.find(({ id }) => id === listId) || ownLists[0];
 
     if (!list) {
       list = await prisma.list.create({
@@ -31,13 +44,11 @@ router.post('/save-wheel', async (req, res) => {
       });
     }
 
-    const wheelMovies = (movies || [])
-      .filter((m) => m.movieId)
-      .map((m) => ({ movieId: m.movieId, color: m.color }));
+    const wheelMovies = toWheelMovies(movies);
 
     const wheel = await prisma.wheel.create({
       data: {
-        name: name?.trim() || 'Untitled Wheel',
+        name: cleanText(name) || 'Untitled Wheel',
         listId: list.id,
         movies: {
           create: wheelMovies,
@@ -55,7 +66,7 @@ router.post('/save-wheel', async (req, res) => {
     res.status(200).json(wheel);
   } catch (err) {
     console.error('Error adding wheel:', err);
-    res.status(500).send('Error adding wheel: ' + err.message);
+    res.status(500).send('Error adding wheel');
   }
 });
 
@@ -118,16 +129,14 @@ router.post('/update-wheel/:id', async (req, res) => {
       return res.status(403).send('Only the owner can edit wheels');
     }
 
-    const wheelMovies = (movies || [])
-      .filter((m) => m.movieId)
-      .map((m) => ({ movieId: m.movieId, color: m.color }));
+    const wheelMovies = toWheelMovies(movies);
 
     const updatedWheel = await prisma.wheel.update({
       where: {
         id: req.params.id,
       },
       data: {
-        name: name?.trim() || 'Untitled Wheel',
+        name: cleanText(name) || 'Untitled Wheel',
         // Replaces the old movies in one transaction
         movies: {
           deleteMany: {},

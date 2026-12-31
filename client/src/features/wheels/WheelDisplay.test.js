@@ -25,6 +25,7 @@ const Wheel = ({ wheels, onAddToList }) => {
   return (
     <WheelDisplay
       allMovies={allMovies}
+      listId="l1"
       allWheels={allWheels}
       setAllWheels={setAllWheels}
       onAddToList={onAddToList}
@@ -87,6 +88,7 @@ test('saves a new wheel by movie id', async () => {
   expect(requests[0].url).toContain('/save-wheel');
   expect(requests[0].data).toEqual({
     name: 'Horror',
+    listId: 'l1',
     movies: [
       { movieId: 'm1', color: 0 },
       { movieId: 'm2', color: 1 },

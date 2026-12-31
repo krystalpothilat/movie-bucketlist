@@ -8,13 +8,14 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    // Google login comes back with the token after the #
+    const params = new URLSearchParams(window.location.hash.slice(1));
     const urlToken = params.get('token');
 
     if (urlToken) {
       localStorage.setItem('token', urlToken);
 
-      // Remove ?token=... from the URL
+      // Remove #token=... from the URL
       window.history.replaceState({}, '', window.location.pathname);
     }
 

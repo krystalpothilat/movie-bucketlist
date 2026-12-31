@@ -17,6 +17,7 @@ let addBody;
 let failWith;
 let savedData;
 let searches;
+let wheels;
 
 const searchResults = [
   {
@@ -55,6 +56,7 @@ const movie = (id, title) => ({
 
 beforeEach(() => {
   searches = [];
+  wheels = [];
   addBody = null;
   failWith = null;
   savedData = [];
@@ -69,7 +71,7 @@ beforeEach(() => {
       searches.push(url);
       return reply(url.includes('zzz') ? [] : searchResults);
     }
-    if (url.includes('get-saved-wheels')) return reply([]);
+    if (url.includes('get-saved-wheels')) return reply(wheels);
     if (url.includes('get-lists')) {
       return reply(
         lists.map((l) => ({ ...l, _count: { movies: movies[l.id].length } }))
@@ -87,7 +89,8 @@ beforeEach(() => {
     }
     if (url.includes('add-movie')) {
       addBody = JSON.parse(options.body);
-      movies[addBody.listId].push(movie('m3', addBody.title));
+      const { title } = searchResults.find((m) => m.tmdbId === addBody.tmdbId);
+      movies[addBody.listId].push(movie('m3', title));
       return reply({}, 201);
     }
     if (url.includes('lists/create')) {
@@ -123,7 +126,7 @@ const listRow = (name) =>
 const deleteList = async (name) => {
   const row = listRow(name);
   click(within(row).getByText('Edit'));
-  click(screen.getByText('Delete'));
+  click(screen.getByText('Delete', { selector: '.list-panel-delete' }));
   click(screen.getByText('Delete list'));
 };
 
@@ -207,7 +210,7 @@ test('Save stores notes, closes the popup and keeps them on reopen', async () =>
   expect(screen.getByPlaceholderText('Add notes...')).toHaveValue('So good');
 });
 
-test('adding a movie sends its poster and shows the movie', async () => {
+test('adding a movie sends its TMDB id and shows the movie', async () => {
   render(<HomePage />);
   await screen.findByRole('img', { name: 'Alien' });
   click(await pickMovie());
@@ -218,14 +221,7 @@ test('adding a movie sends its poster and shows the movie', async () => {
   await waitFor(() =>
     expect(screen.queryByLabelText('Search for a movie to add')).toBeNull()
   );
-  expect(addBody).toEqual({
-    tmdbId: '10',
-    title: 'Scream',
-    poster: 'https://img.test/scream.jpg',
-    genre: ['Horror', 'Mystery'],
-    year: '1996',
-    listId: 'l1',
-  });
+  expect(addBody).toEqual({ tmdbId: '10', listId: 'l1' });
 });
 
 test('deleting the open list switches to the next one', async () => {
@@ -349,4 +345,17 @@ test('a wrong invite code says so', async () => {
   click(screen.getByText('Join'));
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Code not found');
+});
+
+test('deleting a list removes its wheels, and keeps the others', async () => {
+  const wheel = (id, name, listId) => ({ id, name, listId, movies: [] });
+  wheels = [wheel('w1', 'Scary wheel', 'l1'), wheel('w2', 'Funny', 'l2')];
+  render(<HomePage />);
+  await screen.findByRole('img', { name: 'Alien' });
+  click(screen.getByText('Wheel'));
+  expect(screen.getByText('Scary wheel')).toBeInTheDocument();
+  await deleteList('Scary');
+
+  await waitFor(() => expect(screen.queryByText('Scary wheel')).toBeNull());
+  expect(screen.getByLabelText('Wheel name')).toHaveValue('Funny');
 });

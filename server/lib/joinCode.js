@@ -16,12 +16,11 @@ function hashJoinCode(code) {
 }
 
 function generateJoinCode() {
-  // 8 chars from base36 (0-9, A-Z) -> ~2.8 trillion possibilities
-  let code = '';
-  while (code.length < 8) {
-    code += Math.random().toString(36).substring(2).toUpperCase();
-  }
-  return code.substring(0, 8);
+  // 8 chars from base36 (0-9, A-Z) -> ~2.8 trillion possibilities.
+  // crypto, because Math.random can be predicted.
+  return Array.from({ length: 8 }, () =>
+    crypto.randomInt(36).toString(36).toUpperCase()
+  ).join('');
 }
 
 module.exports = { hashJoinCode, generateJoinCode };

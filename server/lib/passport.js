@@ -4,6 +4,8 @@ const LocalStrategy = require('passport-local').Strategy;
 const bcrypt = require('bcrypt');
 const prisma = require('./prisma');
 
+const UNUSED_HASH = bcrypt.hashSync('no account', 10);
+
 passport.use(
   new GoogleStrategy(
     {
@@ -16,10 +18,11 @@ passport.use(
         let user = await prisma.user.findUnique({
           where: { googleId: profile.id },
         });
+        const email = profile.emails[0].value.toLowerCase();
 
         if (!user) {
           const existingEmail = await prisma.user.findUnique({
-            where: { email: profile.emails[0].value },
+            where: { email },
           });
 
           if (existingEmail) {
@@ -31,7 +34,7 @@ passport.use(
 
           user = await prisma.user.create({
             data: {
-              email: profile.emails[0].value,
+              email,
               name: profile.displayName,
               googleId: profile.id,
               authProvider: 'google',
@@ -54,24 +57,21 @@ passport.use(
     },
     async (email, password, done) => {
       try {
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+          where: { email: email.trim().toLowerCase() },
+        });
 
-        if (!user) {
-          return done(null, false, {
-            message: 'No account found with that email.',
-          });
-        }
-
-        if (user.authProvider === 'google') {
+        // The same message every time, so nobody can test which emails have
+        // an account. The hash check also runs every time, to take as long.
+        const match = await bcrypt.compare(
+          password,
+          user?.passwordHash || UNUSED_HASH
+        );
+        if (!user?.passwordHash || !match) {
           return done(null, false, {
             message:
-              'This email is registered with Google. Please use "Continue with Google" to sign in.',
+              'Wrong email or password. If you signed up with Google, use Continue with Google.',
           });
-        }
-
-        const match = await bcrypt.compare(password, user.passwordHash);
-        if (!match) {
-          return done(null, false, { message: 'Incorrect password.' });
         }
 
         return done(null, user);

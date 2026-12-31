@@ -48,6 +48,7 @@ const prefersReducedMotion = () =>
 const WheelDisplay = ({
   allMovies = [],
   allWheels = [],
+  listId,
   setAllWheels,
   onAddToList,
 }) => {
@@ -188,6 +189,7 @@ const WheelDisplay = ({
         method: 'POST',
         body: JSON.stringify({
           name: wheel.name,
+          listId, // where a new wheel is kept
           movies: savableMovies.map((movie, i) => ({
             movieId: movie.movieId,
             color: getColorIndex(i, savableMovies.length),
