@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ShareDialog from './ShareDialog';
+import PeopleDialog from './PeopleDialog';
 
 const list = { id: 'l1', name: 'Horror', ownerId: 'u1', role: 'admin' };
 let calls;
@@ -28,22 +29,23 @@ beforeEach(() => {
     if (failWith && method !== 'GET') return reply(...failWith);
     if (path === 'join-code') return reply({ joinCode: 'SAMECODE' });
     if (path === 'generate-code') return reply({ joinCode: 'NEWCODE1' });
-    if (path === 'members') {
-      return reply([member(1, 'Kay', 'admin'), member(2, 'Sam', 'viewer')]);
-    }
     if (method === 'PATCH') return reply({ ...JSON.parse(body), id: 'm2' });
     return reply({ success: true, joinCode: 'NEWCODE2' });
   });
 });
 
-const openDialog = async (props) => {
-  render(<ShareDialog list={{ ...list, ...props }} onClose={() => {}} />);
-  await screen.findByText('Sam');
+const people = [member(1, 'Kay', 'admin'), member(2, 'Sam', 'viewer')];
+
+const openPeople = () => {
+  render(
+    <PeopleDialog list={{ ...list, members: people }} onClose={() => {}} />
+  );
+  expect(screen.getByText('Sam')).toBeInTheDocument();
 };
 
 test('opening shows the current code, and a new one only after confirming', async () => {
-  await openDialog();
-  expect(screen.getByText('SAMECODE')).toBeInTheDocument();
+  render(<ShareDialog list={list} onClose={() => {}} />);
+  expect(await screen.findByText('SAMECODE')).toBeInTheDocument();
   expect(calls).not.toContain('POST generate-code');
 
   fireEvent.click(screen.getByText('New code'));
@@ -53,7 +55,7 @@ test('opening shows the current code, and a new one only after confirming', asyn
 });
 
 test('the admin can change a role, but not their own', async () => {
-  await openDialog();
+  openPeople();
   expect(screen.queryByLabelText('Role for Kay')).toBeNull();
   const select = screen.getByLabelText('Role for Sam');
   expect([...select.options].map((o) => o.text)).toEqual(['Viewer', 'Editor']);
@@ -64,7 +66,7 @@ test('the admin can change a role, but not their own', async () => {
 });
 
 test('a refused change keeps the old role and shows why', async () => {
-  await openDialog();
+  openPeople();
   failWith = ['Member not found', 404];
   const select = screen.getByLabelText('Role for Sam');
   fireEvent.change(select, { target: { value: 'editor' } });
@@ -75,21 +77,18 @@ test('a refused change keeps the old role and shows why', async () => {
   expect(select).toHaveValue('viewer');
 });
 
-test('removing someone asks first, then shows the changed code', async () => {
-  await openDialog();
-  fireEvent.click(screen.getByLabelText('Remove Sam'));
+test('kicking someone asks first', async () => {
+  openPeople();
+  fireEvent.click(screen.getByLabelText('Kick Sam'));
   expect(calls).not.toContain('DELETE members/m2');
-  fireEvent.click(screen.getByText('Remove them'));
+  fireEvent.click(screen.getByText('Kick Sam'));
 
   await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
-  expect(screen.getByText('NEWCODE2')).toBeInTheDocument();
+  expect(screen.getByText('Kay')).toBeInTheDocument();
 });
 
-test('members only see who is in the list', async () => {
-  await openDialog({ role: 'viewer' });
-  expect(screen.getByText('Admin')).toBeInTheDocument();
-  expect(screen.getByText('Viewer')).toBeInTheDocument();
+test('an editor sees the code but cannot replace it', async () => {
+  render(<ShareDialog list={{ ...list, role: 'editor' }} onClose={() => {}} />);
+  expect(await screen.findByText('SAMECODE')).toBeInTheDocument();
   expect(screen.queryByText('New code')).toBeNull();
-  expect(screen.queryByLabelText('Remove Sam')).toBeNull();
-  expect(calls).toEqual(['GET members']);
 });

@@ -1,75 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { ApiFetch } from '../app/utils/ApiFetch';
-import { getErrorMessage } from '../app/utils/getErrorMessage';
+import { ListDialog, ConfirmBox } from './ListDialog';
+import useListRequest from '../app/hooks/useListRequest';
 
-const ROLES = [
-  { value: 'viewer', label: 'Viewer' },
-  { value: 'editor', label: 'Editor' },
-];
-
-const getName = ({ user }) => user.name || user.email || 'No name';
-
-// The admin made the list, and manages the invite code and the people here. Everyone else only
-// sees who is in the list.
+// The invite code of a list, for its admin and editors. Only the admin can
+// replace it.
 export default function ShareDialog({ list, onClose }) {
-  const isAdmin = list.role === 'admin';
+  const { busy, error, setError, send } = useListRequest(list.id);
   const [joinCode, setJoinCode] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
-  const [members, setMembers] = useState(null);
-  const [confirming, setConfirming] = useState(null); // 'code' or a member's id
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  // Returns the reply, or null after showing what went wrong
-  const send = async (path, options, fallback) => {
-    try {
-      const res = await ApiFetch(`/api/lists/${list.id}/${path}`, options);
-      if (res.ok) return await res.json();
-      setError(await getErrorMessage(res, fallback));
-    } catch (err) {
-      console.error('Error in the share dialog:', err);
-      setError(fallback);
-    }
-    return null;
-  };
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     let closed = false;
-    const load = async () => {
-      const [code, people] = await Promise.all([
-        isAdmin &&
-          send(
-            'join-code',
-            { method: 'POST' },
-            'Could not get the code. Try again.'
-          ),
-        send('members', {}, 'Could not load the people in this list.'),
-      ]);
-      if (closed) return;
-      if (code) setJoinCode(code.joinCode);
-      if (people) setMembers(people);
-    };
-    load();
+    send(
+      'join-code',
+      { method: 'POST' },
+      'Could not get the code. Try again.'
+    ).then((data) => {
+      if (data && !closed) setJoinCode(data.joinCode);
+    });
     return () => {
       closed = true;
     };
     // Only when the dialog opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const change = async (path, options, fallback) => {
-    setBusy(true);
-    setError('');
-    const data = await send(path, options, fallback);
-    setBusy(false);
-    return data;
-  };
-
-  const showNewCode = (code) => {
-    setJoinCode(code);
-    setCodeCopied(false);
-    setConfirming(null);
-  };
 
   const copyCode = async () => {
     try {
@@ -81,171 +36,50 @@ export default function ShareDialog({ list, onClose }) {
   };
 
   const makeNewCode = async () => {
-    const data = await change(
+    const data = await send(
       'generate-code',
       { method: 'POST' },
       'Could not make a new code. Try again.'
     );
-    if (data) showNewCode(data.joinCode);
-  };
-
-  const changeRole = async (memberId, role) => {
-    const updated = await change(
-      `members/${memberId}/role`,
-      { method: 'PATCH', body: JSON.stringify({ role }) },
-      'Could not change that. Try again.'
-    );
-    if (!updated) return;
-    setMembers((prev) =>
-      prev.map((member) =>
-        member.id === memberId ? { ...member, role: updated.role } : member
-      )
-    );
-  };
-
-  const removeMember = async (memberId) => {
-    const data = await change(
-      `members/${memberId}`,
-      { method: 'DELETE' },
-      'Could not remove them. Try again.'
-    );
     if (!data) return;
-    setMembers((prev) => prev.filter((member) => member.id !== memberId));
-    showNewCode(data.joinCode);
-  };
-
-  const renderConfirm = (question, action, onConfirm) => (
-    <div className="list-share-confirm">
-      <p>{question}</p>
-      <div className="list-panel-actions">
-        <button className="button-primary" disabled={busy} onClick={onConfirm}>
-          {action}
-        </button>
-        <button
-          className="button-quiet"
-          disabled={busy}
-          onClick={() => setConfirming(null)}
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
-
-  const renderMember = (member) => {
-    const isListAdmin = member.userId === list.ownerId;
-    const name = getName(member);
-
-    if (!isAdmin || isListAdmin) {
-      return (
-        <li key={member.id}>
-          <span className="list-member-name">{name}</span>
-          <span className="list-member-role">
-            {isListAdmin
-              ? 'Admin'
-              : ROLES.find(({ value }) => value === member.role)?.label}
-          </span>
-        </li>
-      );
-    }
-
-    return (
-      <li key={member.id}>
-        <span className="list-member-name">{name}</span>
-        <select
-          aria-label={`Role for ${name}`}
-          value={member.role}
-          disabled={busy}
-          onChange={(e) => changeRole(member.id, e.target.value)}
-        >
-          {ROLES.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button
-          className="button-quiet"
-          aria-label={`Remove ${name}`}
-          disabled={busy}
-          onClick={() => setConfirming(member.id)}
-        >
-          Remove
-        </button>
-        {confirming === member.id &&
-          renderConfirm(
-            `${name} will lose this list and its wheels. The invite code changes too, so they can’t use it to come back.`,
-            'Remove them',
-            () => removeMember(member.id)
-          )}
-      </li>
-    );
+    setJoinCode(data.joinCode);
+    setCodeCopied(false);
+    setConfirming(false);
   };
 
   return (
-    <div className="list-dialog-backdrop">
-      <div
-        className="list-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${isAdmin ? 'Share' : 'People in'} ${list.name}`}
-      >
-        <h2>{isAdmin ? `Share ${list.name}` : `People in ${list.name}`}</h2>
-
-        {isAdmin && (
-          <>
-            <p>Send this code to a friend. They enter it under My lists.</p>
-            <div className="list-panel-actions">
-              <span className="list-share-code">{joinCode}</span>
-              <button
-                className="button-primary"
-                disabled={!joinCode}
-                onClick={copyCode}
-              >
-                {codeCopied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-            {confirming === 'code' ? (
-              renderConfirm(
-                'The code above will stop working. People already in the list stay in it.',
-                'Make a new code',
-                makeNewCode
-              )
-            ) : (
-              <button
-                className="button-quiet list-share-new-code"
-                disabled={!joinCode || busy}
-                onClick={() => setConfirming('code')}
-              >
-                New code
-              </button>
-            )}
-          </>
-        )}
-
-        {error && (
-          <p className="list-panel-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        {members && (
-          <>
-            {isAdmin && <h3>In this list</h3>}
-            <ul className="list-members">{members.map(renderMember)}</ul>
-            {isAdmin && members.length > 1 && (
-              <p className="list-share-roles">
-                Viewers can look around and spin the wheels. Editors can also
-                add and remove movies and wheels.
-              </p>
-            )}
-          </>
-        )}
-
-        <button className="button-quiet" onClick={onClose}>
-          Close
+    <ListDialog title={`Share ${list.name}`} error={error} onClose={onClose}>
+      <p>Send this code to a friend. They enter it under My lists.</p>
+      <div className="list-panel-actions">
+        <span className="list-share-code">{joinCode}</span>
+        <button
+          className="button-primary"
+          disabled={!joinCode}
+          onClick={copyCode}
+        >
+          {codeCopied ? 'Copied' : 'Copy'}
         </button>
       </div>
-    </div>
+      {list.role === 'admin' &&
+        (confirming ? (
+          <ConfirmBox
+            question="The code above will stop working. People already in the list stay in it."
+            action="Make a new code"
+            busy={busy}
+            onConfirm={makeNewCode}
+            onCancel={() => setConfirming(false)}
+          />
+        ) : (
+          <div className="list-share-new-code">
+            <button
+              className="button-quiet"
+              disabled={!joinCode || busy}
+              onClick={() => setConfirming(true)}
+            >
+              New code
+            </button>
+          </div>
+        ))}
+    </ListDialog>
   );
 }

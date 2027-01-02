@@ -4,6 +4,7 @@ const prisma = require('../lib/prisma');
 const { hashJoinCode, getJoinCode } = require('../lib/joinCode');
 const { joinCodeLimiter } = require('../lib/rateLimits');
 const { cleanText } = require('../lib/text');
+const { listsEditableBy } = require('../lib/listAccess');
 
 // What the app gets to see. Leaves out joinCodeHash.
 const LIST_FIELDS = {
@@ -15,22 +16,20 @@ const LIST_FIELDS = {
   _count: { select: { movies: true, members: true } },
 };
 
-// Saves the hash of the list's current code, so people can join with it
-const saveJoinCode = async (db, { id, joinCodeVersion }) => {
-  const joinCode = getJoinCode(id, joinCodeVersion);
+// The previous code stops working
+const replaceJoinCode = async (db, { id, joinCodeVersion }) => {
+  const newVersion = joinCodeVersion + 1;
+  const joinCode = getJoinCode(id, newVersion);
   await db.list.update({
     where: { id },
     data: {
-      joinCodeVersion,
+      joinCodeVersion: newVersion,
       joinCodeHash: hashJoinCode(joinCode),
       isShared: true,
     },
   });
   return joinCode;
 };
-
-const replaceJoinCode = (db, list) =>
-  saveJoinCode(db, { ...list, joinCodeVersion: list.joinCodeVersion + 1 });
 
 // GET ALL LISTS FOR USER
 router.get('/get-lists', async (req, res) => {
@@ -45,16 +44,28 @@ router.get('/get-lists', async (req, res) => {
       },
       select: {
         ...LIST_FIELDS,
-        members: { where: { userId: req.user.id }, select: { role: true } },
+        members: {
+          select: {
+            id: true,
+            userId: true,
+            role: true,
+            user: { select: { name: true, email: true } },
+          },
+          orderBy: { joinedAt: 'asc' },
+        },
       },
       orderBy: { createdAt: 'asc' },
     });
     res.json(
-      lists.map(({ members, ...list }) => ({
-        ...list,
-        // The user's own role in the list
-        role: list.ownerId === req.user.id ? 'admin' : members[0]?.role,
-      }))
+      lists.map(({ members, ...list }) => {
+        // Only the admin gets to see the people, who come along here so the
+        // app can show them right away
+        if (list.ownerId === req.user.id) {
+          return { ...list, role: 'admin', members };
+        }
+        const own = members.find((member) => member.userId === req.user.id);
+        return { ...list, role: own?.role };
+      })
     );
   } catch (err) {
     res.status(500).send('Error fetching lists');
@@ -253,17 +264,30 @@ router.delete('/:listId', async (req, res) => {
   }
 });
 
-// GET THE INVITE CODE (owner only). The first time, this turns sharing on.
+// GET THE INVITE CODE (owner and editors). The first time, this turns sharing
+// on.
 router.post('/:listId/join-code', async (req, res) => {
   if (!req.user) return res.status(401).send('Unauthorized');
 
   try {
     const list = await prisma.list.findFirst({
-      where: { id: req.params.listId, ownerId: req.user.id },
+      where: { id: req.params.listId, ...listsEditableBy(req.user.id) },
     });
-    if (!list) return res.status(403).send('Only owner can share');
+    if (!list) return res.status(403).send('Only editors can share');
 
-    res.json({ joinCode: await saveJoinCode(prisma, list) });
+    // Matching the version keeps this from bringing back a code that was
+    // replaced in the meantime
+    const { id, joinCodeVersion } = list;
+    const joinCode = getJoinCode(id, joinCodeVersion);
+    const { count } = await prisma.list.updateMany({
+      where: { id, joinCodeVersion },
+      data: { joinCodeHash: hashJoinCode(joinCode), isShared: true },
+    });
+    if (count === 0) {
+      return res.status(409).send('The code just changed. Open Share again.');
+    }
+
+    res.json({ joinCode });
   } catch (err) {
     console.error('Error getting code:', err.message);
     res.status(500).send('Error getting code');

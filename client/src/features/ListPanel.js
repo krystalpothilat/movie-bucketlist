@@ -3,6 +3,14 @@ import '../styles/ListPanel.css';
 import { ApiFetch } from '../app/utils/ApiFetch';
 import { getErrorMessage } from '../app/utils/getErrorMessage';
 import ShareDialog from './ShareDialog';
+import PeopleDialog from './PeopleDialog';
+
+const PersonIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="4.75" r="3" />
+    <path d="M2 14.5c0-3.2 2.6-5 6-5s6 1.8 6 5" />
+  </svg>
+);
 
 export default function ListPanel({
   isOpen,
@@ -19,11 +27,13 @@ export default function ListPanel({
   const [editingName, setEditingName] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [shareListId, setShareListId] = useState(null);
+  const [peopleListId, setPeopleListId] = useState(null);
   const [joinCode, setJoinCode] = useState('');
   const [joiningList, setJoiningList] = useState(false);
   const [error, setError] = useState(null); // { place, text }
 
   const shareList = lists.find((list) => list.id === shareListId);
+  const peopleList = lists.find((list) => list.id === peopleListId);
   const listToDelete = lists.find((list) => list.id === deleteConfirmId);
   const isLeaving = listToDelete?.role !== 'admin';
 
@@ -83,6 +93,12 @@ export default function ListPanel({
       console.error('Error updating list:', err);
       showError('edit', 'Could not rename it. Try again.');
     }
+  };
+
+  // Someone may have been kicked out, so the number of people is loaded again
+  const closePeople = () => {
+    setPeopleListId(null);
+    refreshLists?.();
   };
 
   const openDelete = (listId) => {
@@ -187,13 +203,25 @@ export default function ListPanel({
                     {list._count?.movies ?? 0} movies
                   </span>
                 </button>
-                <button
-                  className="button-quiet"
-                  aria-label={`${list.role === 'admin' ? 'Share' : 'People in'} ${list.name}`}
-                  onClick={() => setShareListId(list.id)}
-                >
-                  {list.role === 'admin' ? 'Share' : 'People'}
-                </button>
+                {list.role === 'admin' && list.members?.length > 1 && (
+                  <button
+                    className="button-quiet list-panel-people"
+                    aria-label={`People in ${list.name}`}
+                    title="People in this list"
+                    onClick={() => setPeopleListId(list.id)}
+                  >
+                    <PersonIcon />
+                  </button>
+                )}
+                {list.role !== 'viewer' && (
+                  <button
+                    className="button-quiet"
+                    aria-label={`Share ${list.name}`}
+                    onClick={() => setShareListId(list.id)}
+                  >
+                    Share
+                  </button>
+                )}
                 {list.role === 'admin' ? (
                   <button
                     className="button-quiet"
@@ -303,6 +331,8 @@ export default function ListPanel({
       {shareList && (
         <ShareDialog list={shareList} onClose={() => setShareListId(null)} />
       )}
+
+      {peopleList && <PeopleDialog list={peopleList} onClose={closePeople} />}
     </aside>
   );
 }

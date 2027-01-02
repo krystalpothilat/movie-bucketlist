@@ -78,6 +78,7 @@ beforeEach(() => {
           role: 'admin',
           ...l,
           _count: { movies: movies[l.id].length },
+          members: l.members ?? [{ id: 'a' }, { id: 'b' }],
         }))
       );
     }
@@ -398,4 +399,27 @@ test.each([
   click(alien);
   expect(shown('Save')).toBe(true);
   expect(shown('Delete')).toBe(canEdit);
+});
+
+test.each([
+  ['admin', ['People in Scary', 'Share Scary', 'Edit Scary']],
+  ['editor', ['Share Scary', 'Leave Scary']],
+  ['viewer', ['Leave Scary']],
+])('list buttons for a %s', async (role, expected) => {
+  lists[0].role = role;
+  render(<HomePage />);
+  await screen.findByRole('img', { name: 'Alien' });
+  const labels = within(listRow('Scary'))
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label'))
+    .filter(Boolean);
+  expect(labels).toEqual(expected);
+});
+
+test('a list with nobody else in it has no person icon', async () => {
+  lists[0].members = [{ id: 'a' }];
+  render(<HomePage />);
+  await screen.findByRole('img', { name: 'Alien' });
+  expect(screen.queryByLabelText('People in Scary')).toBeNull();
+  expect(screen.getByLabelText('People in Comedy')).toBeInTheDocument();
 });

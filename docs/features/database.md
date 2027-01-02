@@ -22,8 +22,8 @@ The server checks this on every request. See [lists.md](lists.md) for the roles.
 
 - Not a member: no access to the list, its movies or its members.
 - Member: can open the list and save their own seen, rating and notes.
-- Editor: can also add and remove movies and wheels.
-- Owner only: rename, share, change roles, remove members, see members' emails.
+- Editor: can also add and remove movies and wheels, and see the invite code.
+- Owner only: rename, replace the invite code, change roles, remove members, see members' emails.
 
 ## Other protections
 
